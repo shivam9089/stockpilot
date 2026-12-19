@@ -45,7 +45,7 @@ Small retailers with 2–10 outlets (pharmacies, kirana chains, hardware stores)
 | Multi-tenancy   | **Hibernate `@TenantId`** (discriminator column)              | Tenant isolation enforced by the ORM, not by memory        |
 | Mapping         | **MapStruct**                                                 | Entity ↔ DTO without boilerplate                           |
 | Audit           | **Hibernate Envers** + Spring Data auditing                   | Who changed what, when                                     |
-| Cache / limits  | **Redis** (Spring Cache, Bucket4j rate limiting)              | Report caching, login limits                               |
+| Cache / limits  | **Redis** (Spring Cache; rate limiting = Redis Lua fixed window) | Report caching, login limits                            |
 | Events          | **Kafka** + **transactional outbox**                          | Reliable events without dual writes                        |
 | Batch           | **Spring Batch**                                              | CSV import, nightly expiry/reorder jobs                    |
 | Scheduling      | `@Scheduled` + **ShedLock**                                   | One run per cluster                                        |
@@ -143,7 +143,7 @@ All tenant tables carry `org_id` (Hibernate `@TenantId`), `created_at`, `updated
 | --- | --- | --- |
 | `organizations` | name, gstin, timezone, settings JSONB | tenant root |
 | `stores` | org_id, code, name, type (`OUTLET`/`WAREHOUSE`), address, gstin | unique (org_id, code) |
-| `users` | org_id, email citext, password_hash, name, role, active | unique (org_id, email) |
+| `users` | org_id, email citext, password_hash, name, role, active | email unique **platform-wide** (one login = one org) |
 | `user_stores` | user_id, store_id | which stores a manager/cashier can touch |
 | `refresh_tokens` | user_id, token_hash, family_id, expires_at, revoked_at | rotation + reuse detection |
 | `invites` | org_id, email, role, store_ids, token_hash, expires_at | |
@@ -294,15 +294,15 @@ Store switcher in the header (assigned stores only). Selected store lives in the
 - [x] GitHub Actions CI (backend `mvnw verify`, frontend lint + build)
 - **Done when:** `docker compose up` + API + `pnpm dev` show "Connected" on the home page; tests green.
 
-### Week 2: Auth, Multi-Tenancy, RBAC
-- [ ] Flyway: organizations, stores, users, user_stores, refresh_tokens, invites
-- [ ] `@TenantId` on tenant entities + `CurrentTenantIdentifierResolver` from the JWT; test that org A can't read org B
-- [ ] Spring Security: stateless chain, BCrypt, JWT (access 15m, in memory on the client) + refresh (7d, httpOnly cookie, rotated, reuse detection)
-- [ ] Register (org + owner + first store), login, refresh, logout, me, invites (email via Mailpit), forgot/reset password
-- [ ] `@PreAuthorize` + `StoreAccessService`; login rate limit (Bucket4j + Redis)
-- [ ] Spring Data auditing (`createdBy`, timestamps)
-- [ ] Web: shadcn/ui, auth pages, Zustand session, axios refresh interceptor, protected + role routes, store switcher; generate API types with openapi-typescript
-- **Done when:** register → invite a cashier → cashier logs in and sees only their store.
+### Week 2: Auth, Multi-Tenancy, RBAC ✅
+- [x] Flyway V2: organizations, stores, users, user_stores, refresh_tokens, password_reset_tokens, invites, invite_stores
+- [x] `@TenantId` on tenant entities + `CurrentTenantIdentifierResolver` from the JWT (root mode for login/refresh/invites); tests prove org A can't read org B
+- [x] Spring Security: stateless chain, bcrypt, JWT (access 15m, in memory on the client) + refresh (7d, httpOnly cookie, rotated, reuse detection, 10s race grace)
+- [x] Register (org + owner + first store), login, refresh, logout, me, invites (email via Mailpit), forgot/reset password
+- [x] `@PreAuthorize` + `StoreAccessService`; login/forgot rate limits (Redis fixed window, in-memory fallback)
+- [x] Spring Data auditing (`created_by`/`updated_by`), Hibernate timestamps
+- [x] Web: shadcn/ui, auth pages, Zustand session, axios refresh interceptor (single flight), protected + role routes, store switcher, settings (stores, team + invites, organization); API types from openapi-typescript
+- **Done when:** register → invite a cashier → cashier logs in and sees only their store. ✅ (checked in the browser)
 
 ### Week 3: Catalog & Inventory Core
 - [ ] Categories, suppliers, products, variants (MapStruct DTOs, unique SKU/barcode → `DUPLICATE_SKU`)

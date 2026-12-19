@@ -22,6 +22,18 @@ spring:
   mvc:
     problemdetails:
       enabled: true
+  data:
+    redis:
+      url: ${REDIS_URL:redis://localhost:6379}
+      timeout: 500ms
+  mail:
+    host: ${SMTP_HOST:localhost}
+    port: ${SMTP_PORT:1025}
+    username: ${SMTP_USER:}
+    password: ${SMTP_PASSWORD:}
+    properties:
+      mail.smtp.connectiontimeout: 5000
+      mail.smtp.timeout: 5000
 
 server:
   port: ${PORT:8080}
@@ -38,6 +50,7 @@ management:
         enabled: true
 
 springdoc:
+  default-produces-media-type: application/json
   api-docs:
     path: /api/openapi.json
   swagger-ui:
@@ -45,6 +58,22 @@ springdoc:
 
 app:
   version: ${APP_VERSION:0.1.0}
+  web-url: ${APP_WEB_URL:http://localhost:5173}
+  jwt:
+    # Dev-only default. Production MUST set JWT_SECRET (32+ chars, random).
+    secret: ${JWT_SECRET:dev-only-secret-change-me-0123456789abcdef}
+    issuer: stockpilot
+    access-ttl: 15m
+    refresh-ttl: 7d
+    refresh-grace: 10s     # two tabs refreshing with the same cookie within this window = race, not theft
+  cookie:
+    secure: ${COOKIE_SECURE:false}
+  rate-limit:
+    login-per-ip-per-minute: ${RATE_LIMIT_LOGIN_IP:5}
+    login-per-account-per-minute: ${RATE_LIMIT_LOGIN_ACCOUNT:10}
+    forgot-per-ip-per-minute: ${RATE_LIMIT_FORGOT_IP:5}
+  mail:
+    from: ${MAIL_FROM:StockPilot <no-reply@stockpilot.local>}
 
 logging:
   pattern:

@@ -6,11 +6,13 @@ import java.util.Map;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.slf4j.MDC;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -27,8 +29,24 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);
 
     @ExceptionHandler(ApiException.class)
-    ProblemDetail handleApi(ApiException ex) {
-        return problem(ex.getStatus(), ex.getCode(), ex.getMessage());
+    ResponseEntity<ProblemDetail> handleApi(ApiException ex) {
+        HttpHeaders headers = new HttpHeaders();
+        ex.getHeaders().forEach(headers::add);
+        return ResponseEntity.status(ex.getStatus()).headers(headers)
+                .body(problem(ex.getStatus(), ex.getCode(), ex.getMessage()));
+    }
+
+    /** Thrown by @PreAuthorize when the role doesn't match. */
+    @ExceptionHandler(AccessDeniedException.class)
+    ProblemDetail handleDenied(AccessDeniedException ex) {
+        return problem(HttpStatus.FORBIDDEN, "FORBIDDEN", "You don't have permission to do this");
+    }
+
+    /** Unique / FK violations that slipped past service checks (e.g. two requests racing). */
+    @ExceptionHandler(DataIntegrityViolationException.class)
+    ProblemDetail handleIntegrity(DataIntegrityViolationException ex) {
+        log.warn("Integrity violation: {}", ex.getMostSpecificCause().getMessage());
+        return problem(HttpStatus.CONFLICT, "CONFLICT", "This conflicts with existing data");
     }
 
     @ExceptionHandler(Exception.class)
@@ -59,7 +77,7 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         return super.createResponseEntity(body, headers, statusCode, request);
     }
 
-    private static ProblemDetail problem(HttpStatus status, String code, String detail) {
+    static ProblemDetail problem(HttpStatus status, String code, String detail) {
         ProblemDetail pd = ProblemDetail.forStatusAndDetail(status, detail);
         pd.setProperty("code", code);
         pd.setProperty("requestId", MDC.get(RequestIdFilter.MDC_KEY));
