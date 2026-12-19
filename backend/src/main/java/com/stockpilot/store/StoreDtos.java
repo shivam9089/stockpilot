@@ -1,5 +1,6 @@
 package com.stockpilot.store;
 
+import com.stockpilot.common.web.Nullable;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
@@ -9,7 +10,8 @@ public final class StoreDtos {
 
     private StoreDtos() {}
 
-    public record StoreResponse(long id, String code, String name, StoreType type, String address, String gstin,
+    public record StoreResponse(long id, String code, String name, StoreType type, @Nullable String address,
+            @Nullable String gstin,
             boolean active) {
         public static StoreResponse of(Store s) {
             return new StoreResponse(s.getId(), s.getCode(), s.getName(), s.getType(), s.getAddress(), s.getGstin(),

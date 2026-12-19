@@ -1,5 +1,6 @@
 package com.stockpilot.user;
 
+import com.stockpilot.common.web.Nullable;
 import com.stockpilot.store.Store;
 import jakarta.validation.constraints.Size;
 import java.time.Instant;
@@ -17,7 +18,8 @@ public final class UserDtos {
         }
     }
 
-    public record UserResponse(long id, String name, String email, Role role, boolean active, Instant lastLoginAt,
+    public record UserResponse(long id, String name, String email, Role role, boolean active,
+            @Nullable Instant lastLoginAt,
             List<StoreRef> stores) {
         public static UserResponse of(AppUser u) {
             List<StoreRef> stores = u.getStores().stream()

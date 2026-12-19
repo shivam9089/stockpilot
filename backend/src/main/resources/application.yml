@@ -17,6 +17,12 @@ spring:
         jdbc.batch_size: 50
         order_inserts: true
         order_updates: true
+        # Envers audit tables (created by Flyway, so names must match exactly)
+        envers:
+          audit_table_suffix: _aud
+          revision_field_name: rev
+          revision_type_field_name: revtype
+          store_data_at_delete: true
   flyway:
     locations: classpath:db/migration
   mvc:

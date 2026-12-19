@@ -4,9 +4,10 @@ Read `PLAN.md` for the full plan. Update this file at the end of every session.
 
 ## Current status
 
-- **Phase:** Week 2 ✅ (auth, tenancy, RBAC), done 2026-12-20. Week 1 ✅ 2026-12-20.
-- **Next step:** Week 3, catalog + inventory core (see PLAN.md §11).
-- **Tests:** 36 backend (JUnit + Testcontainers Postgres/Redis), frontend typecheck/lint/build. Browser check done for register → store → invite → accept → cashier view → sign out.
+- **Phase:** Week 3 ✅ (catalog + inventory core), done 2026-12-20. Weeks 1–2 ✅ 2026-12-20.
+- **Next step:** Week 4, POS & concurrency, the centrepiece (see PLAN.md §8.1 and §11).
+- **Tests:** 56 backend (JUnit + Testcontainers Postgres/Redis), frontend typecheck/lint/build. Browser checks: Week 2 auth flow; Week 3 dashboard → inventory views → add/remove stock (FEFO) → product edit → history → create product.
+- **CI:** Week 1's frontend job failed (pnpm version not found); fixed in `6529c9b`, so check the next push's run.
 
 ## How to run
 
@@ -22,9 +23,14 @@ cd backend && ./mvnw verify                 # tests (needs Docker for Testcontai
 cd frontend && pnpm install && pnpm dev     # web :5173 (proxies /api and /actuator to :8080)
 cd frontend && pnpm lint && pnpm typecheck && pnpm build
 cd frontend && pnpm gen:api                 # regenerate src/lib/api-types.ts (API must be running)
+
+# Demo data (about 20 s): 3 stores, staff, 900 products / ~2k variants, batches, ledger
+cd backend && ./mvnw -q package -DskipTests && java -jar target/backend-0.0.1-SNAPSHOT.jar --spring.profiles.active=seed [--app.seed.reset=true]
 ```
 
 **Local test logins** (local DB only, created during the Week 2 browser check; password `Passw0rd!`, same as the test fixture): `owner@demo.test` (owner, "Sharma Medicals"), `cashier@demo.test` (cashier, MG Road only). Emails land in Mailpit: http://localhost:8025
+
+**Demo logins** (from the seed, local only; password `Demo@12345`, set by `SEED_PASSWORD`): `owner@stockpilot.demo` (all stores), `manager@stockpilot.demo` (MG Road + Koramangala), `cashier@stockpilot.demo` (MG Road).
 
 ## Decisions / gotchas
 
@@ -59,3 +65,20 @@ cd frontend && pnpm gen:api                 # regenerate src/lib/api-types.ts (A
 - Frontend auth: `refreshSession()` single-flight on app start and on any 401 (one retry per request). Store selection lives in `?store=` (+ localStorage fallback). Role checks in the UI are cosmetic; the API enforces them.
 - Main JS chunk is ~200 kB gzip (React, Router, Zod, axios, RHF): fine for now, revisit in Week 7. Less-visited pages are route-level `lazy`.
 - Browser-check note: on 2026-12-20 the Chrome extension's mouse clicks stopped reaching the page partway through (even plain links). Script-driven `element.click()` worked, so this was the tool, not the app.
+
+### Week 3: catalog & inventory
+- **Jackson 3 (Boot 4) rejects a missing JSON field mapped to a primitive** (`FAIL_ON_NULL_FOR_PRIMITIVES` is on by default): use wrapper types (`Boolean`, `Integer`) for optional request fields.
+- ⚠️ **citext + bound parameters:** `citext_col = :param` is resolved as text = text, i.e. **case-sensitive**, because Hibernate binds varchar. Compare `lower(col) = lower(:p)` (see `ProductVariantRepository`). The DB unique constraints on citext are still case-insensitive.
+- **Nullable in the API contract:** put `com.stockpilot.common.web.Nullable` on response DTO fields that can be null. `OpenApiConfig` turns it into `T | null` (refs → `oneOf [$ref, null]`), so the generated TS forces null handling. Regenerate with `pnpm gen:api`.
+- **Ledger:** every stock change goes through `InventoryService.post` (MANDATORY transaction): `ensureRow` (native `INSERT … ON CONFLICT DO NOTHING`, **org_id passed explicitly**) → `SELECT … FOR UPDATE` on the stock_levels row → batch → update `on_hand` + append a movement with `balance_after`. Lines sorted by variant id (no deadlocks); a variant once per posting (`DUPLICATE_LINE`). Removals without a batch go FEFO (`expiry asc nulls last, id`). `stock_movements` is `@Immutable` + DB trigger forbids UPDATE (DELETE allowed so org deletion can cascade).
+- Invariant tested: `on_hand = Σ batches = Σ movements` per (store, variant). Untracked products use batch `-`. Opening stock may include already-expired batches (the demo uses that).
+- Adjustment reasons: OPENING_STOCK = add only (type OPENING); DAMAGE/THEFT/EXPIRED = remove only; COUNT_CORRECTION/OTHER either way (type ADJUSTMENT).
+- **Low stock = stocked here** (has a stock_levels row) **and** reorderLevel > 0 **and** on_hand ≤ reorderLevel. Items never carried by a store show "Not stocked" (`StockRow.stocked = false`), not "low".
+- Inventory reads are HQL projections built with `inventory/Hql` (only present filters become SQL: no `(:p is null or …)`). Stock list = every active variant **left-joined** to that store's stock row (ad-hoc entity join). "Today" for expiry = org timezone (`StockQueryService.today()`), returned in the summary so the UI doesn't use the browser clock.
+- **Product list = 3 statements** (page with category entity graph, count, variants `IN (page ids)`); `CatalogTests.productListRunsAFixedNumberOfQueries` asserts it via Hibernate statistics (enabled in test properties only). Spring Data skips the count on a short first page.
+- **Envers:** products + variants audited; superclass fields (org, created_by…) aren't. Relations to Category/Supplier are `NOT_AUDITED` targets. `revinfo` stores user_id + org_id (`AuditRevisionListener`). Tables are created by Flyway with exact names (`*_aud`, `rev`, `revtype`); settings under `spring.jpa.properties.hibernate.envers`. Audit tables aren't tenant-filtered: `ProductHistoryService` checks the product exists in the tenant first. Version-only revisions are dropped from the diff.
+- **MapStruct** with `unmappedTargetPolicy=ERROR` and the spring component model (compiler args in the pom).
+- `PageResponse<T>` (`items, page, size, totalElements, totalPages`) instead of serialising Spring's `PageImpl`; `Paging.of` whitelists sort keys.
+- **Seeder** (`seed/DemoSeeder`, profile `seed`): goes through the real services with a fake owner `SecurityContext` + `TenantContext`; deterministic `Random(42)`; reset deletes the old demo org (audit rows first: they have no FK to the org). Runs with `server.port: 0`, because turning off the web stack removes `HttpSecurity`, which the security config needs.
+- Frontend: lists keep filters in the URL (`useSearchState`), `keepPreviousData` while paging, debounced search. Use `useWatch` rather than `form.watch()` (React Compiler lint). API calendar dates are parsed as local dates (`parseDay`), never `new Date('YYYY-MM-DD')` (UTC shift).
+- The browser tool's mouse clicks worked normally this time, so the Week 2 note about them was a tool problem.

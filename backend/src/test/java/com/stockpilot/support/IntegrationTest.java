@@ -26,7 +26,8 @@ import org.springframework.test.web.servlet.client.RestTestClient;
         "app.rate-limit.login-per-ip-per-minute=10000",
         "app.rate-limit.login-per-account-per-minute=10000",
         "app.rate-limit.forgot-per-ip-per-minute=10000",
-        "app.jwt.refresh-grace=0s"
+        "app.jwt.refresh-grace=0s",
+        "spring.jpa.properties.hibernate.generate_statistics=true" // for query-count assertions
 })
 @AutoConfigureRestTestClient
 public abstract class IntegrationTest {
@@ -103,6 +104,26 @@ public abstract class IntegrationTest {
 
     protected RestTestClient.ResponseSpec refresh(String cookie) {
         return http.post().uri("/api/v1/auth/refresh").header(HttpHeaders.COOKIE, cookie).exchange();
+    }
+
+    protected static long id(String json, String path) {
+        return ((Number) JsonPath.read(json, path)).longValue();
+    }
+
+    protected static String body(RestTestClient.ResponseSpec spec, int status) {
+        return spec.expectStatus().isEqualTo(status).expectBody(String.class).returnResult().getResponseBody();
+    }
+
+    /** Creates a product with one variant per SKU (MRP 100, price 90, cost 60). Returns the response JSON. */
+    protected String createProduct(Session s, String name, boolean tracksExpiry, String... skus) {
+        var variants = java.util.Arrays.stream(skus).map(sku -> Map.of("sku", sku, "name", "Pack " + sku,
+                "mrp", 100, "sellPrice", 90, "costPrice", 60, "reorderLevel", 10, "reorderQty", 50)).toList();
+        return body(post(s, "/api/v1/products", Map.of("name", name, "gstRate", 12, "tracksExpiry", tracksExpiry,
+                "variants", variants)), 201);
+    }
+
+    protected static String sku(String prefix) {
+        return prefix + "-" + UUID.randomUUID().toString().substring(0, 6);
     }
 
     /** Owner creates a store; returns its id. */

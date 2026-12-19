@@ -4,6 +4,22 @@
  */
 
 export interface paths {
+    "/api/v1/suppliers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listSuppliers"];
+        put?: never;
+        post: operations["createSupplier"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/stores": {
         parameters: {
             query?: never;
@@ -20,6 +36,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/stores/{storeId}/adjustments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["adjust"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/products": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listProducts"];
+        put?: never;
+        post: operations["createProduct"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/products/{id}/variants": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["addVariant"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/invites": {
         parameters: {
             query?: never;
@@ -30,6 +94,22 @@ export interface paths {
         get: operations["pending"];
         put?: never;
         post: operations["create_1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/categories": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listCategories"];
+        put?: never;
+        post: operations["createCategory"];
         delete?: never;
         options?: never;
         head?: never;
@@ -164,6 +244,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/variants/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["updateVariant"];
+        trace?: never;
+    };
     "/api/v1/users/{id}": {
         parameters: {
             query?: never;
@@ -178,6 +274,22 @@ export interface paths {
         options?: never;
         head?: never;
         patch: operations["update"];
+        trace?: never;
+    };
+    "/api/v1/suppliers/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["updateSupplier"];
         trace?: never;
     };
     "/api/v1/stores/{id}": {
@@ -196,6 +308,22 @@ export interface paths {
         patch: operations["update_1"];
         trace?: never;
     };
+    "/api/v1/products/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getProduct"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["updateProduct"];
+        trace?: never;
+    };
     "/api/v1/org": {
         parameters: {
             query?: never;
@@ -212,6 +340,54 @@ export interface paths {
         patch: operations["update_2"];
         trace?: never;
     };
+    "/api/v1/categories/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["updateCategory"];
+        trace?: never;
+    };
+    "/api/v1/variants/{variantId}/stock": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["acrossStores"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/variants/lookup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["lookup"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/users": {
         parameters: {
             query?: never;
@@ -220,6 +396,86 @@ export interface paths {
             cookie?: never;
         };
         get: operations["list_1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/stores/{storeId}/stock": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["stock"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/stores/{storeId}/stock/{variantId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["detail"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/stores/{storeId}/stock/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["summary"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/stores/{storeId}/movements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["movements"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/products/{id}/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["productHistory"];
         put?: never;
         post?: never;
         delete?: never;
@@ -280,6 +536,28 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        CreateSupplierRequest: {
+            name: string;
+            gstin?: string;
+            phone?: string;
+            /** Format: email */
+            email?: string;
+            address?: string;
+            /** Format: int32 */
+            leadTimeDays?: number;
+        };
+        SupplierResponse: {
+            /** Format: int64 */
+            id: number;
+            name: string;
+            gstin: string | null;
+            phone: string | null;
+            email: string | null;
+            address: string | null;
+            /** Format: int32 */
+            leadTimeDays: number;
+            active: boolean;
+        };
         CreateStoreRequest: {
             code: string;
             name: string;
@@ -295,9 +573,133 @@ export interface components {
             name: string;
             /** @enum {string} */
             type: "OUTLET" | "WAREHOUSE";
-            address: string;
-            gstin: string;
+            address: string | null;
+            gstin: string | null;
             active: boolean;
+        };
+        AdjustmentLine: {
+            /** Format: int64 */
+            variantId: number;
+            /** Format: int32 */
+            qtyDelta: number;
+            /** Format: int64 */
+            batchId: number;
+            batchNo: string;
+            /** Format: date */
+            expiryDate: string;
+            unitCost: number;
+        };
+        AdjustmentRequest: {
+            /** @enum {string} */
+            reason: "OPENING_STOCK" | "COUNT_CORRECTION" | "DAMAGE" | "THEFT" | "EXPIRED" | "OTHER";
+            note?: string;
+            lines: components["schemas"]["AdjustmentLine"][];
+        };
+        AdjustmentResponse: {
+            /** Format: int64 */
+            id: number;
+            /** @enum {string} */
+            reason: "OPENING_STOCK" | "COUNT_CORRECTION" | "DAMAGE" | "THEFT" | "EXPIRED" | "OTHER";
+            note: string | null;
+            /** Format: date-time */
+            createdAt: string;
+            movements: components["schemas"]["MovementRow"][];
+        };
+        MovementRow: {
+            /** Format: int64 */
+            id: number;
+            /** Format: date-time */
+            createdAt: string;
+            /** @enum {string} */
+            type: "OPENING" | "ADJUSTMENT" | "SALE" | "RETURN" | "PURCHASE_RECEIPT" | "TRANSFER_OUT" | "TRANSFER_IN" | "EXPIRY_WRITE_OFF";
+            /** Format: int64 */
+            variantId: number;
+            sku: string;
+            productName: string;
+            variantName: string;
+            batchNo: string;
+            /** Format: date */
+            expiryDate: string | null;
+            /** Format: int32 */
+            qtyDelta: number;
+            /** Format: int32 */
+            balanceAfter: number;
+            refType: string | null;
+            /** Format: int64 */
+            refId: number | null;
+            createdByName: string | null;
+        };
+        CreateProductRequest: {
+            name: string;
+            brand?: string;
+            /** Format: int64 */
+            categoryId?: number;
+            /** Format: int64 */
+            supplierId?: number;
+            hsnCode?: string;
+            gstRate: number;
+            unit?: string;
+            tracksExpiry?: boolean;
+            variants: components["schemas"]["VariantRequest"][];
+        };
+        VariantRequest: {
+            sku: string;
+            barcode?: string;
+            name: string;
+            mrp: number;
+            sellPrice: number;
+            costPrice: number;
+            /** Format: int32 */
+            reorderLevel?: number;
+            /** Format: int32 */
+            reorderQty?: number;
+        };
+        CategoryRef: {
+            /** Format: int64 */
+            id: number;
+            name: string;
+        };
+        ProductDetail: {
+            /** Format: int64 */
+            id: number;
+            name: string;
+            brand: string | null;
+            category: components["schemas"]["CategoryRef"] | null;
+            supplier: components["schemas"]["SupplierRef"] | null;
+            hsnCode: string | null;
+            gstRate: number;
+            unit: string;
+            tracksExpiry: boolean;
+            active: boolean;
+            /** Format: int64 */
+            version: number;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+            variants: components["schemas"]["VariantResponse"][];
+        };
+        SupplierRef: {
+            /** Format: int64 */
+            id: number;
+            name: string;
+        };
+        VariantResponse: {
+            /** Format: int64 */
+            id: number;
+            sku: string;
+            barcode: string | null;
+            name: string;
+            mrp: number;
+            sellPrice: number;
+            costPrice: number;
+            /** Format: int32 */
+            reorderLevel: number;
+            /** Format: int32 */
+            reorderQty: number;
+            active: boolean;
+            /** Format: int64 */
+            version: number;
         };
         CreateInviteRequest: {
             /** Format: email */
@@ -321,6 +723,20 @@ export interface components {
             id: number;
             code: string;
             name: string;
+        };
+        CategoryRequest: {
+            name: string;
+            /** Format: int64 */
+            parentId?: number;
+        };
+        CategoryResponse: {
+            /** Format: int64 */
+            id: number;
+            name: string;
+            /** Format: int64 */
+            parentId: number | null;
+            /** Format: int64 */
+            productCount: number;
         };
         ResetPasswordRequest: {
             token: string;
@@ -387,6 +803,21 @@ export interface components {
             /** Format: email */
             email: string;
         };
+        UpdateVariantRequest: {
+            /** Format: int64 */
+            version: number;
+            sku?: string;
+            barcode?: string;
+            name?: string;
+            mrp?: number;
+            sellPrice?: number;
+            costPrice?: number;
+            /** Format: int32 */
+            reorderLevel?: number;
+            /** Format: int32 */
+            reorderQty?: number;
+            active?: boolean;
+        };
         UpdateUserRequest: {
             name?: string;
             /** @enum {string} */
@@ -403,8 +834,19 @@ export interface components {
             role: "OWNER" | "MANAGER" | "CASHIER";
             active: boolean;
             /** Format: date-time */
-            lastLoginAt: string;
+            lastLoginAt: string | null;
             stores: components["schemas"]["StoreRef"][];
+        };
+        UpdateSupplierRequest: {
+            name?: string;
+            gstin?: string;
+            phone?: string;
+            /** Format: email */
+            email?: string;
+            address?: string;
+            /** Format: int32 */
+            leadTimeDays?: number;
+            active?: boolean;
         };
         UpdateStoreRequest: {
             name?: string;
@@ -412,6 +854,23 @@ export interface components {
             type?: "OUTLET" | "WAREHOUSE";
             address?: string;
             gstin?: string;
+            active?: boolean;
+        };
+        UpdateProductRequest: {
+            /** Format: int64 */
+            version: number;
+            name?: string;
+            brand?: string;
+            /** Format: int64 */
+            categoryId?: number;
+            /** Format: int64 */
+            supplierId?: number;
+            clearCategory?: boolean;
+            clearSupplier?: boolean;
+            hsnCode?: string;
+            gstRate?: number;
+            unit?: string;
+            tracksExpiry?: boolean;
             active?: boolean;
         };
         UpdateOrgRequest: {
@@ -423,8 +882,161 @@ export interface components {
             /** Format: int64 */
             id: number;
             name: string;
-            gstin: string;
+            gstin: string | null;
             timezone: string;
+        };
+        StoreStock: {
+            /** Format: int64 */
+            storeId: number;
+            storeCode: string;
+            storeName: string;
+            /** Format: int32 */
+            onHand: number;
+            /** Format: int32 */
+            reserved: number;
+            /** Format: int32 */
+            available: number;
+            /** Format: date */
+            nextExpiry: string | null;
+        };
+        VariantLookup: {
+            /** Format: int64 */
+            variantId: number;
+            /** Format: int64 */
+            productId: number;
+            sku: string;
+            barcode: string | null;
+            productName: string;
+            variantName: string;
+            mrp: number;
+            sellPrice: number;
+            gstRate: number;
+            active: boolean;
+            /** Format: int32 */
+            available: number | null;
+        };
+        PageResponseStockRow: {
+            items: components["schemas"]["StockRow"][];
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            size: number;
+            /** Format: int64 */
+            totalElements: number;
+            /** Format: int32 */
+            totalPages: number;
+        };
+        StockRow: {
+            /** Format: int64 */
+            variantId: number;
+            sku: string;
+            variantName: string;
+            /** Format: int64 */
+            productId: number;
+            productName: string;
+            brand: string | null;
+            category: string | null;
+            unit: string;
+            tracksExpiry: boolean;
+            stocked: boolean;
+            /** Format: int32 */
+            onHand: number;
+            /** Format: int32 */
+            reserved: number;
+            /** Format: int32 */
+            available: number;
+            /** Format: int32 */
+            reorderLevel: number;
+            lowStock: boolean;
+            /** Format: date */
+            nextExpiry: string | null;
+            sellPrice: number;
+            costPrice: number;
+        };
+        BatchRow: {
+            /** Format: int64 */
+            id: number;
+            batchNo: string;
+            /** Format: date */
+            expiryDate: string | null;
+            /** Format: int32 */
+            qtyOnHand: number;
+            costPrice: number;
+            expired: boolean;
+        };
+        StockDetail: {
+            item: components["schemas"]["StockRow"];
+            batches: components["schemas"]["BatchRow"][];
+            recentMovements: components["schemas"]["MovementRow"][];
+        };
+        StockSummary: {
+            /** Format: int64 */
+            activeVariants: number;
+            /** Format: int64 */
+            unitsOnHand: number;
+            stockValue: number;
+            /** Format: int64 */
+            lowStock: number;
+            /** Format: int64 */
+            expiringSoon: number;
+            /** Format: int64 */
+            expired: number;
+            /** Format: date */
+            today: string;
+        };
+        PageResponseMovementRow: {
+            items: components["schemas"]["MovementRow"][];
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            size: number;
+            /** Format: int64 */
+            totalElements: number;
+            /** Format: int32 */
+            totalPages: number;
+        };
+        PageResponseProductListItem: {
+            items: components["schemas"]["ProductListItem"][];
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            size: number;
+            /** Format: int64 */
+            totalElements: number;
+            /** Format: int32 */
+            totalPages: number;
+        };
+        ProductListItem: {
+            /** Format: int64 */
+            id: number;
+            name: string;
+            brand: string | null;
+            category: components["schemas"]["CategoryRef"] | null;
+            active: boolean;
+            tracksExpiry: boolean;
+            gstRate: number;
+            /** Format: int32 */
+            variantCount: number;
+            minPrice: number | null;
+            maxPrice: number | null;
+            skus: string[];
+        };
+        HistoryEntry: {
+            /** Format: int64 */
+            revision: number;
+            /** Format: date-time */
+            at: string;
+            /** Format: int64 */
+            userId: number | null;
+            userName: string | null;
+            entity: string;
+            /** Format: int64 */
+            entityId: number;
+            entityLabel: string;
+            action: string;
+            changes: {
+                [key: string]: unknown[];
+            };
         };
         Meta: {
             name: string;
@@ -441,6 +1053,50 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    listSuppliers: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupplierResponse"][];
+                };
+            };
+        };
+    };
+    createSupplier: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateSupplierRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupplierResponse"];
+                };
+            };
+        };
+    };
     list: {
         parameters: {
             query?: never;
@@ -485,6 +1141,110 @@ export interface operations {
             };
         };
     };
+    adjust: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                storeId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdjustmentRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdjustmentResponse"];
+                };
+            };
+        };
+    };
+    listProducts: {
+        parameters: {
+            query?: {
+                q?: string;
+                categoryId?: number;
+                supplierId?: number;
+                active?: boolean;
+                page?: number;
+                size?: number;
+                sort?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PageResponseProductListItem"];
+                };
+            };
+        };
+    };
+    createProduct: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateProductRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductDetail"];
+                };
+            };
+        };
+    };
+    addVariant: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VariantRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VariantResponse"];
+                };
+            };
+        };
+    };
     pending: {
         parameters: {
             query?: never;
@@ -525,6 +1285,50 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["InviteResponse"];
+                };
+            };
+        };
+    };
+    listCategories: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CategoryResponse"][];
+                };
+            };
+        };
+    };
+    createCategory: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CategoryRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CategoryResponse"];
                 };
             };
         };
@@ -719,6 +1523,32 @@ export interface operations {
             };
         };
     };
+    updateVariant: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateVariantRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VariantResponse"];
+                };
+            };
+        };
+    };
     update: {
         parameters: {
             query?: never;
@@ -741,6 +1571,32 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["UserResponse"];
+                };
+            };
+        };
+    };
+    updateSupplier: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateSupplierRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupplierResponse"];
                 };
             };
         };
@@ -793,6 +1649,54 @@ export interface operations {
             };
         };
     };
+    getProduct: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductDetail"];
+                };
+            };
+        };
+    };
+    updateProduct: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateProductRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductDetail"];
+                };
+            };
+        };
+    };
     get_1: {
         parameters: {
             query?: never;
@@ -837,6 +1741,77 @@ export interface operations {
             };
         };
     };
+    updateCategory: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CategoryRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CategoryResponse"];
+                };
+            };
+        };
+    };
+    acrossStores: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                variantId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoreStock"][];
+                };
+            };
+        };
+    };
+    lookup: {
+        parameters: {
+            query: {
+                code: string;
+                storeId?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VariantLookup"][];
+                };
+            };
+        };
+    };
     list_1: {
         parameters: {
             query?: never;
@@ -853,6 +1828,132 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["UserResponse"][];
+                };
+            };
+        };
+    };
+    stock: {
+        parameters: {
+            query?: {
+                q?: string;
+                categoryId?: number;
+                lowStock?: boolean;
+                expiringWithinDays?: number;
+                page?: number;
+                size?: number;
+                sort?: string;
+            };
+            header?: never;
+            path: {
+                storeId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PageResponseStockRow"];
+                };
+            };
+        };
+    };
+    detail: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                storeId: number;
+                variantId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StockDetail"];
+                };
+            };
+        };
+    };
+    summary: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                storeId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StockSummary"];
+                };
+            };
+        };
+    };
+    movements: {
+        parameters: {
+            query?: {
+                variantId?: number;
+                type?: "OPENING" | "ADJUSTMENT" | "SALE" | "RETURN" | "PURCHASE_RECEIPT" | "TRANSFER_OUT" | "TRANSFER_IN" | "EXPIRY_WRITE_OFF";
+                from?: string;
+                to?: string;
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path: {
+                storeId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PageResponseMovementRow"];
+                };
+            };
+        };
+    };
+    productHistory: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HistoryEntry"][];
                 };
             };
         };

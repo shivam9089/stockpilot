@@ -3,10 +3,12 @@ package com.stockpilot.common.error;
 import com.stockpilot.common.web.RequestIdFilter;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Map;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.slf4j.MDC;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
@@ -42,11 +44,31 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         return problem(HttpStatus.FORBIDDEN, "FORBIDDEN", "You don't have permission to do this");
     }
 
-    /** Unique / FK violations that slipped past service checks (e.g. two requests racing). */
+    /** DB constraint name → API error, for races that slip past the service's own checks. */
+    private static final Map<String, String[]> CONSTRAINTS = Map.of(
+            "uq_variants_org_sku", new String[] {"DUPLICATE_SKU", "Another variant already uses this SKU"},
+            "uq_variants_org_barcode", new String[] {"DUPLICATE_BARCODE", "Another variant already uses this barcode"},
+            "uq_users_email", new String[] {"EMAIL_TAKEN", "An account with this email already exists"},
+            "uq_stores_org_code", new String[] {"STORE_CODE_TAKEN", "Store code already in use"},
+            "uq_categories_org_name", new String[] {"DUPLICATE_CATEGORY", "A category with this name already exists"},
+            "ck_stock_levels_quantities", new String[] {"INSUFFICIENT_STOCK", "Not enough stock"});
+
     @ExceptionHandler(DataIntegrityViolationException.class)
     ProblemDetail handleIntegrity(DataIntegrityViolationException ex) {
-        log.warn("Integrity violation: {}", ex.getMostSpecificCause().getMessage());
+        String message = String.valueOf(ex.getMostSpecificCause().getMessage());
+        for (var entry : CONSTRAINTS.entrySet()) {
+            if (message.contains(entry.getKey())) {
+                return problem(HttpStatus.CONFLICT, entry.getValue()[0], entry.getValue()[1]);
+            }
+        }
+        log.warn("Integrity violation: {}", message);
         return problem(HttpStatus.CONFLICT, "CONFLICT", "This conflicts with existing data");
+    }
+
+    /** @Version check failed: someone else saved this row since it was read. */
+    @ExceptionHandler(ObjectOptimisticLockingFailureException.class)
+    ProblemDetail handleOptimistic(ObjectOptimisticLockingFailureException ex) {
+        return problem(HttpStatus.CONFLICT, "CONCURRENT_UPDATE", "Someone else changed this just now. Reload and try again");
     }
 
     @ExceptionHandler(Exception.class)

@@ -1,5 +1,6 @@
 package com.stockpilot.org;
 
+import com.stockpilot.common.web.Nullable;
 import com.stockpilot.common.error.ApiException;
 import com.stockpilot.common.security.CurrentUser;
 import jakarta.validation.Valid;
@@ -19,7 +20,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/v1/org")
 public class OrgController {
 
-    public record OrgResponse(long id, String name, String gstin, String timezone) {
+    public record OrgResponse(long id, String name, @Nullable String gstin, String timezone) {
         static OrgResponse of(Organization o) {
             return new OrgResponse(o.getId(), o.getName(), o.getGstin(), o.getTimezone());
         }

@@ -1,0 +1,8 @@
+# Profile for the one-off demo data seeder. Not for production.
+server:
+  port: 0   # the app boots normally (security needs the web stack) on a random port, seeds, exits
+app:
+  seed:
+    enabled: true
+    products: 900
+    password: ${SEED_PASSWORD:Demo@12345}   # demo logins only; local/dev data

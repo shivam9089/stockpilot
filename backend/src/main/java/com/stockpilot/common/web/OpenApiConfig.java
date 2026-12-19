@@ -5,7 +5,11 @@ import io.swagger.v3.oas.models.OpenAPI;
 import io.swagger.v3.oas.models.info.Info;
 import io.swagger.v3.oas.models.security.SecurityRequirement;
 import io.swagger.v3.oas.models.security.SecurityScheme;
+import io.swagger.v3.oas.models.media.JsonSchema;
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+import org.springdoc.core.customizers.PropertyCustomizer;
 import org.springdoc.core.customizers.OpenApiCustomizer;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
@@ -37,6 +41,21 @@ public class OpenApiConfig {
                 if (name.endsWith("Request") || schema.getProperties() == null) return;
                 schema.setRequired(new ArrayList<>(schema.getProperties().keySet()));
             });
+        };
+    }
+
+    /** {@link Nullable} fields become "T | null" (a oneOf for references to other schemas). */
+    @Bean
+    PropertyCustomizer nullableFields() {
+        return (schema, type) -> {
+            var annotations = type.getCtxAnnotations();
+            if (annotations == null || Arrays.stream(annotations).noneMatch(a -> a instanceof Nullable)) return schema;
+            if (schema.get$ref() != null) {
+                return new JsonSchema().oneOf(List.of(new JsonSchema().$ref(schema.get$ref()), new JsonSchema().types(java.util.Set.of("null"))));
+            }
+            if (schema.getTypes() != null) schema.addType("null");
+            else if (schema.getType() != null) schema.types(new java.util.LinkedHashSet<>(List.of(schema.getType(), "null")));
+            return schema;
         };
     }
 }

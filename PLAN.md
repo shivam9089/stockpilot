@@ -304,15 +304,16 @@ Store switcher in the header (assigned stores only). Selected store lives in the
 - [x] Web: shadcn/ui, auth pages, Zustand session, axios refresh interceptor (single flight), protected + role routes, store switcher, settings (stores, team + invites, organization); API types from openapi-typescript
 - **Done when:** register → invite a cashier → cashier logs in and sees only their store. ✅ (checked in the browser)
 
-### Week 3: Catalog & Inventory Core
-- [ ] Categories, suppliers, products, variants (MapStruct DTOs, unique SKU/barcode → `DUPLICATE_SKU`)
-- [ ] stock_levels, batches, stock_movements; adjustments (manager); opening stock
-- [ ] Search/filter with JPA **Specifications** + pageable; barcode lookup
-- [ ] Query-count assertions on list endpoints (fix N+1 with entity graphs / projections)
-- [ ] Envers on products, variants, stock levels; "history" endpoint
-- [ ] Seed command: demo org, 3 stores, 2k variants, batches with expiries
-- [ ] Web: products table, product detail (variants, stock across stores, history), inventory + ledger pages
-- **Done when:** a manager can build a catalog, enter opening stock and see the ledger.
+### Week 3: Catalog & Inventory Core ✅
+- [x] Categories (one level of nesting), suppliers, products, variants (MapStruct DTOs, unique SKU/barcode → `DUPLICATE_SKU`/`DUPLICATE_BARCODE`, price ≤ MRP)
+- [x] Optimistic locking on products/variants: PATCH carries `version`, stale → 409 `CONCURRENT_UPDATE`
+- [x] stock_levels, batches, append-only stock_movements (DB trigger); adjustments + opening stock; FEFO removals; `INSUFFICIENT_STOCK`
+- [x] Search/filter with JPA **Specifications** + whitelisted sorting; inventory list as HQL projections; barcode/SKU lookup with availability
+- [x] Query-count assertion on the product list (3 statements whatever the page size)
+- [x] Envers on products + variants (who/when in `revinfo`), field-level diff history endpoint. Stock history = the ledger.
+- [x] Seed profile: demo org, 3 stores, staff, 900 products / ~2k variants, batches with expiries (some expired, ~7% low)
+- [x] Web: products list/detail/new (variants editor, stock by store, history), inventory with low/expiring views, item page with batches + add/remove stock, ledger, suppliers & categories, dashboard tiles
+- **Done when:** a manager can build a catalog, enter opening stock and see the ledger. ✅ (checked in the browser)
 
 ### Week 4: POS & Concurrency (the centrepiece)
 - [ ] Sales orders + lines + GST calculation (CGST/SGST vs IGST), discounts, rounding rules
