@@ -8,4 +8,8 @@ public record AuthUser(long userId, long orgId, Role role) {
     public boolean isOwner() {
         return role == Role.OWNER;
     }
+
+    public boolean isManagerOrOwner() {
+        return role == Role.OWNER || role == Role.MANAGER;
+    }
 }

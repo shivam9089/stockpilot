@@ -1,5 +1,6 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from '@/lib/api'
+import { openPdf } from '@/lib/pdf'
 import type { OrderDetail, OrderRow, OrderStatus, Page, PaymentMethod, SalesSummary } from '@/lib/types'
 
 export interface PaymentInput { method: PaymentMethod; amount: number; reference?: string }
@@ -91,24 +92,7 @@ export function useReturnItems(orderId: number) {
   })
 }
 
-/**
- * The PDF needs the Authorization header, so it can't be a plain link: fetch it as a blob and
- * open it in a new tab, where the browser's viewer prints it. The tab is opened first (inside the
- * click) so pop-up blockers allow it.
- */
-export async function openInvoice(orderId: number) {
-  const tab = window.open('', '_blank')
-  try {
-    const { data } = await api.get<Blob>(`/orders/${orderId}/invoice.pdf`, { responseType: 'blob' })
-    const url = URL.createObjectURL(data)
-    if (tab) tab.location.href = url
-    else window.location.href = url
-    setTimeout(() => URL.revokeObjectURL(url), 60_000)
-  } catch (err) {
-    tab?.close()
-    throw err
-  }
-}
+export const openInvoice = (orderId: number) => openPdf(`/orders/${orderId}/invoice.pdf`)
 
 export const STATUS_LABEL: Record<OrderStatus, string> = {
   DRAFT: 'Draft', RESERVED: 'Held', PAID: 'Paid', PARTIALLY_RETURNED: 'Part returned', RETURNED: 'Returned', CANCELLED: 'Cancelled',

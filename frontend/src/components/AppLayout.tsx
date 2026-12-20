@@ -53,6 +53,8 @@ export function AppLayout() {
             <NavLink to="/orders" className={navClass}>Orders</NavLink>
             <NavLink to="/inventory" className={navClass}>Inventory</NavLink>
             <NavLink to="/products" className={navClass}>Products</NavLink>
+            {user.role !== 'CASHIER' && <NavLink to="/purchase-orders" className={navClass}>Purchasing</NavLink>}
+            {user.role !== 'CASHIER' && <NavLink to="/transfers" className={navClass}>Transfers</NavLink>}
             {user.role !== 'CASHIER' && <NavLink to="/catalog/setup" className={navClass}>Suppliers</NavLink>}
             {user.role === 'OWNER' && <NavLink to="/settings" className={navClass}>Settings</NavLink>}
           </nav>

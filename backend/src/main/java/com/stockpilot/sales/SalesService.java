@@ -2,8 +2,11 @@ package com.stockpilot.sales;
 
 import com.stockpilot.catalog.ProductVariant;
 import com.stockpilot.catalog.ProductVariantRepository;
+import com.stockpilot.common.activity.ActivityLog;
+import com.stockpilot.common.activity.DocType;
 import com.stockpilot.common.error.ApiException;
 import com.stockpilot.common.persistence.ConcurrencyRetry;
+import com.stockpilot.common.persistence.DocumentNumbers;
 import com.stockpilot.common.security.AuthUser;
 import com.stockpilot.common.security.CurrentUser;
 import com.stockpilot.common.security.StoreAccessService;
@@ -26,7 +29,6 @@ import com.stockpilot.sales.SalesDtos.PaymentRequest;
 import com.stockpilot.sales.SalesDtos.ReturnLineRequest;
 import com.stockpilot.sales.SalesDtos.ReturnRequest;
 import com.stockpilot.store.Store;
-import com.stockpilot.user.Role;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -71,9 +73,10 @@ public class SalesService {
     private final ProductVariantRepository variants;
     private final StockReservations reservations;
     private final InventoryService inventory;
-    private final InvoiceNumbers invoiceNumbers;
+    private final DocumentNumbers numbers;
     private final OrganizationRepository orgs;
     private final OrderViews views;
+    private final ActivityLog activity;
     private final OrgClock clock;
     private final ConcurrencyRetry retry;
     private final TransactionTemplate tx;
@@ -81,7 +84,7 @@ public class SalesService {
 
     public SalesService(StoreAccessService access, SalesOrderRepository orders, SalesReturnRepository returns,
             ProductVariantRepository variants, StockReservations reservations, InventoryService inventory,
-            InvoiceNumbers invoiceNumbers, OrganizationRepository orgs, OrderViews views, OrgClock clock,
+            DocumentNumbers numbers, OrganizationRepository orgs, OrderViews views, ActivityLog activity, OrgClock clock,
             ConcurrencyRetry retry, PlatformTransactionManager txManager) {
         this.access = access;
         this.orders = orders;
@@ -89,9 +92,10 @@ public class SalesService {
         this.variants = variants;
         this.reservations = reservations;
         this.inventory = inventory;
-        this.invoiceNumbers = invoiceNumbers;
+        this.numbers = numbers;
         this.orgs = orgs;
         this.views = views;
+        this.activity = activity;
         this.clock = clock;
         this.retry = retry;
         this.tx = new TransactionTemplate(txManager);
@@ -127,6 +131,7 @@ public class SalesService {
                 fill(order, store, req.customer(), req.lines());
                 reserve(order, store, mode);
                 pay(order, store, req.payments());
+                log(order, "SOLD", "Counter sale, invoice " + order.getInvoiceNo() + ", " + order.getGrandTotal());
                 return new Result(views.detail(order), false);
             }));
         } catch (DataIntegrityViolationException e) {
@@ -155,7 +160,11 @@ public class SalesService {
             Store store = sellingStore(storeId);
             SalesOrder order = orders.save(new SalesOrder(store, null, null));
             fill(order, store, req.customer(), req.lines());
-            if (hold) reserve(order, store, reservations.defaultMode());
+            log(order, "CREATED", ActivityLog.count(order.getLines().size(), "line") + ", " + order.getGrandTotal());
+            if (hold) {
+                reserve(order, store, reservations.defaultMode());
+                log(order, "HELD", "Stock set aside");
+            }
             return views.detail(order);
         }));
     }
@@ -164,6 +173,7 @@ public class SalesService {
         return retry.run(() -> tx.execute(s -> {
             SalesOrder order = lockForChange(orderId);
             reserve(order, order.getStore(), reservations.defaultMode());
+            log(order, "HELD", "Stock set aside");
             return views.detail(order);
         }));
     }
@@ -173,6 +183,7 @@ public class SalesService {
             SalesOrder order = lockForChange(orderId);
             if (order.getStatus() == OrderStatus.DRAFT) reserve(order, order.getStore(), reservations.defaultMode());
             pay(order, order.getStore(), payments);
+            log(order, "PAID", "Invoice " + order.getInvoiceNo() + ", " + order.getGrandTotal());
             return views.detail(order);
         }));
     }
@@ -215,6 +226,8 @@ public class SalesService {
                 default -> order.moveTo(OrderStatus.CANCELLED, now); // throws INVALID_STATE_TRANSITION
             }
             order.setCancelReason(blankToNull(reason));
+            log(order, "CANCELLED", (order.getInvoiceNo() != null ? "Restocked and refunded " + order.getGrandTotal() : "")
+                    + (blankToNull(reason) != null ? (order.getInvoiceNo() != null ? ". " : "") + reason.trim() : ""));
             return views.detail(order);
         }));
     }
@@ -270,6 +283,9 @@ public class SalesService {
             order.addRefund(ret.getRefundTotal());
             boolean all = order.getLines().stream().allMatch(l -> l.getReturnable() == 0);
             order.moveTo(all ? OrderStatus.RETURNED : OrderStatus.PARTIALLY_RETURNED, clock.now());
+            int units = req.lines().stream().mapToInt(ReturnLineRequest::qty).sum();
+            log(order, "RETURNED", ActivityLog.count(units, "unit") + ", refund " + ret.getRefundTotal() + " by " + req.refundMethod()
+                    + (ret.getReason() != null ? ". " + ret.getReason() : ""));
             return views.detail(order);
         }));
     }
@@ -286,6 +302,7 @@ public class SalesService {
             reservations.release(order.getStore(), needs(order));
             order.moveTo(OrderStatus.CANCELLED, clock.now());
             order.setCancelReason("Reservation expired");
+            log(order, "EXPIRED", "Held longer than " + views.reservationTtl().toMinutes() + " minutes; stock released");
             return true;
         }));
     }
@@ -387,7 +404,11 @@ public class SalesService {
         }
         if (cashKept.signum() > 0) order.recordPayment(new Payment(Payment.Kind.PAYMENT, PaymentMethod.CASH, cashKept, null, by));
         // Last, so the counter row (one per store) is locked for as short a time as possible.
-        order.settle(invoiceNumbers.next(store, clock.today()), sum, change);
+        order.settle(numbers.next(store, DocumentNumbers.Kind.INVOICE, clock.today()), sum, change);
+    }
+
+    private void log(SalesOrder order, String action, String detail) {
+        activity.record(DocType.SALE, order.getId(), action, detail == null || detail.isBlank() ? null : detail);
     }
 
     private static List<Need> needs(SalesOrder order) {
@@ -395,8 +416,7 @@ public class SalesService {
     }
 
     private static void requireManager(String message) {
-        Role role = CurrentUser.get().role();
-        if (role != Role.OWNER && role != Role.MANAGER) throw ApiException.forbidden("MANAGER_REQUIRED", message);
+        if (!CurrentUser.get().isManagerOrOwner()) throw ApiException.forbidden("MANAGER_REQUIRED", message);
     }
 
     private static Long userId() {

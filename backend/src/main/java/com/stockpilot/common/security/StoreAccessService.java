@@ -32,4 +32,14 @@ public class StoreAccessService {
         }
         return store;
     }
+
+    /** Owners, or managers assigned to this store: purchasing, transfers, stock adjustments. */
+    @Transactional(readOnly = true)
+    public Store requireManaged(long storeId) {
+        Store store = require(storeId);
+        if (!CurrentUser.get().isManagerOrOwner()) {
+            throw ApiException.forbidden("MANAGER_REQUIRED", "Only a manager or owner can do this");
+        }
+        return store;
+    }
 }

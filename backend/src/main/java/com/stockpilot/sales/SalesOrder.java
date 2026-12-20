@@ -100,11 +100,7 @@ public class SalesOrder extends TenantEntity {
 
     /** Every status change goes through here. */
     void moveTo(OrderStatus next, Instant at) {
-        if (!status.canMoveTo(next)) {
-            throw ApiException.conflict("INVALID_STATE_TRANSITION", "A " + status.name().toLowerCase().replace('_', ' ')
-                    + " order can't become " + next.name().toLowerCase().replace('_', ' '))
-                    .with("status", status.name());
-        }
+        if (!status.canMoveTo(next)) throw ApiException.invalidTransition("order", status, next);
         switch (next) {
             case RESERVED -> reservedAt = at;
             case PAID -> paidAt = at;

@@ -19,8 +19,6 @@ import org.springframework.jdbc.core.JdbcTemplate;
 
 class InventoryTests extends IntegrationTest {
 
-    @Autowired JdbcTemplate jdbc;
-
     private record Item(Session owner, long storeId, long productId, long variantId) {}
 
     private Item item(String org, boolean tracksExpiry) {
@@ -46,19 +44,6 @@ class InventoryTests extends IntegrationTest {
 
     private String stockOf(Item it) {
         return body(get(it.owner(), "/api/v1/stores/" + it.storeId() + "/stock/" + it.variantId()), 200);
-    }
-
-    /** on_hand = Σ batches = Σ ledger, for every (store, variant) of this store. */
-    private void assertLedgerBalanced(long storeId) {
-        Integer mismatches = jdbc.queryForObject("""
-                select count(*) from stock_levels l
-                where l.store_id = ? and (
-                  l.on_hand <> coalesce((select sum(b.qty_on_hand) from batches b
-                                         where b.store_id = l.store_id and b.variant_id = l.variant_id), 0)
-                  or l.on_hand <> coalesce((select sum(m.qty_delta) from stock_movements m
-                                         where m.store_id = l.store_id and m.variant_id = l.variant_id), 0))
-                """, Integer.class, storeId);
-        assertThat(mismatches).isZero();
     }
 
     @Test

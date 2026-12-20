@@ -1,6 +1,7 @@
 package com.stockpilot.sales;
 
 import com.stockpilot.common.error.ApiException;
+import com.stockpilot.common.pdf.PdfKit;
 import com.stockpilot.common.security.StoreAccessService;
 import com.stockpilot.common.time.OrgClock;
 import com.stockpilot.org.Organization;
@@ -115,12 +116,8 @@ public class InvoicePdf {
         }
         for (SalesOrderLine l : o.getLines()) {
             lines.addCell(cell(String.valueOf(l.getLineNo()), Element.ALIGN_LEFT, false));
-            PdfPCell item = cell(null, Element.ALIGN_LEFT, false);
-            item.addElement(new Phrase(l.getProductName() + " " + l.getVariantName(), NORMAL));
-            String note = "SKU " + l.getSku() + "  MRP " + money(l.getMrp())
-                    + (l.getQtyReturned() > 0 ? "  (" + l.getQtyReturned() + " returned)" : "");
-            item.addElement(new Phrase("\n" + note, SMALL));
-            lines.addCell(item);
+            lines.addCell(PdfKit.twoLine(l.getProductName() + " " + l.getVariantName(), "SKU " + l.getSku() + "  MRP "
+                    + money(l.getMrp()) + (l.getQtyReturned() > 0 ? "  (" + l.getQtyReturned() + " returned)" : "")));
             lines.addCell(cell(l.getHsnCode() == null ? "" : l.getHsnCode(), Element.ALIGN_RIGHT, false));
             lines.addCell(cell(String.valueOf(l.getQty()), Element.ALIGN_RIGHT, false));
             lines.addCell(cell(money(l.getUnitPrice()), Element.ALIGN_RIGHT, false));

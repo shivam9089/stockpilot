@@ -190,7 +190,7 @@ function Pos({ storeId, storeName }: { storeId: number; storeName: string }) {
           <CardHeader><CardTitle className="text-base">Bill</CardTitle></CardHeader>
           <CardContent className="grid gap-3">
             <dl className="grid grid-cols-2 gap-y-1 text-sm">
-              <dt className="text-muted-foreground">Items ({totals.units} units)</dt><dd className="text-right tabular-nums">{money(totals.items)}</dd>
+              <dt className="text-muted-foreground">Items ({totals.units} {totals.units === 1 ? 'unit' : 'units'})</dt><dd className="text-right tabular-nums">{money(totals.items)}</dd>
               <dt className="text-muted-foreground">Round off</dt><dd className="text-right tabular-nums">{money(totals.roundOff)}</dd>
               <dt className="text-base font-semibold">Total</dt><dd className="text-right text-2xl font-semibold tabular-nums">{money(totals.grand)}</dd>
             </dl>

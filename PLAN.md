@@ -325,12 +325,12 @@ Store switcher in the header (assigned stores only). Selected store lives in the
 - [x] Web: POS screen (scan/search, keyboard shortcuts, persisted cart, split payment, change, hold, invoice print), orders list/detail, returns, cancel, take payment
 - **Done when:** concurrency tests prove zero oversell; a full counter sale prints an invoice. ✅ (checked in the browser)
 
-### Week 5: Purchasing & Transfers
-- [ ] POs with state machine, send (email PDF to supplier), partial goods receipts → batches + movements
-- [ ] Transfers state machine with dispatch/receive movements and variance handling
-- [ ] Envers on orders/POs/transfers; activity timeline per document
-- [ ] Web: PO create/receive (batch + expiry entry), transfer board by status
-- **Done when:** stock flows supplier → warehouse → outlet → customer with a full audit trail.
+### Week 5: Purchasing & Transfers ✅
+- [x] POs with state machine (draft → sent → part/fully received, cancel or close short), PDF emailed to the supplier, partial goods receipts (several batches per line) → batches + PURCHASE_RECEIPT movements; draft edits guarded by version
+- [x] Transfers state machine (requested → approved → in transit → received, reject/cancel) with FEFO dispatch (TRANSFER_OUT), receive into the same batch numbers/expiries (TRANSFER_IN) and per-line shortfall
+- [x] Activity timeline per document (sales orders, POs, transfers) in an append-only `document_activity` table instead of Envers on documents (Envers stays on the catalog): see PROGRESS.md
+- [x] Web: PO list/create/detail with receive dialog (batch + expiry entry, split batches), transfer board by status, new transfer, transfer detail with dispatch/receive counts; timelines on orders too
+- **Done when:** stock flows supplier → warehouse → outlet → customer with a full audit trail. ✅ (checked in the browser: PO → MG Road, transfer → Koramangala with 1 short, sale took the transferred batch)
 
 ### Week 6: Events & Batch Jobs
 - [ ] Kafka in docker-compose (KRaft, single node); outbox table + publisher (`SKIP LOCKED`); idempotent consumers

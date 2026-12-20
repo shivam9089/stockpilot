@@ -84,7 +84,8 @@ public final class SalesDtos {
             BigDecimal amountTendered, BigDecimal changeDue, BigDecimal refundedTotal,
             Instant createdAt, @Nullable Instant reservedAt, @Nullable Instant reservedUntil, @Nullable Instant paidAt,
             @Nullable Instant cancelledAt, @Nullable String cancelReason, @Nullable String createdByName, long version,
-            List<OrderLineDto> lines, List<PaymentDto> payments, List<ReturnDto> returns) {}
+            List<OrderLineDto> lines, List<PaymentDto> payments, List<ReturnDto> returns,
+            List<com.stockpilot.common.activity.ActivityLog.Entry> activity) {}
 
     public record OrderRow(long id, @Nullable String invoiceNo, OrderStatus status, @Nullable String customerName,
             @Nullable String customerPhone, long itemCount, BigDecimal grandTotal, BigDecimal refundedTotal,

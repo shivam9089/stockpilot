@@ -10,6 +10,9 @@ public final class StoreDtos {
 
     private StoreDtos() {}
 
+    /** Every active store's name, for picking the other side of a transfer. */
+    public record StoreDirectoryEntry(long id, String code, String name, StoreType type) {}
+
     public record StoreResponse(long id, String code, String name, StoreType type, @Nullable String address,
             @Nullable String gstin,
             boolean active) {

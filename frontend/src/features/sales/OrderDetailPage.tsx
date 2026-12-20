@@ -2,6 +2,7 @@ import { Printer } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { toast } from 'sonner'
+import { ActivityTimeline } from '@/components/ActivityTimeline'
 import { FormError, NativeSelect } from '@/components/forms'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -150,6 +151,8 @@ export function OrderDetailPage() {
           </CardContent>
         </Card>
       </div>
+
+      <ActivityTimeline entries={o.activity} />
 
       {dialog === 'pay' && <PayDialog order={o} onClose={() => setDialog(null)} />}
       {dialog === 'return' && <ReturnDialog order={o} manager={manager} onClose={() => setDialog(null)} />}

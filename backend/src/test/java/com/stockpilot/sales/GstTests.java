@@ -3,6 +3,7 @@ package com.stockpilot.sales;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.stockpilot.common.persistence.DocumentNumbers;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
@@ -67,10 +68,10 @@ class GstTests {
 
     @Test
     void financialYearRunsAprilToMarch() {
-        assertThat(InvoiceNumbers.financialYear(LocalDate.of(2026, 12, 20))).isEqualTo("2627");
-        assertThat(InvoiceNumbers.financialYear(LocalDate.of(2027, 3, 31))).isEqualTo("2627");
-        assertThat(InvoiceNumbers.financialYear(LocalDate.of(2027, 4, 1))).isEqualTo("2728");
-        assertThat(InvoiceNumbers.financialYear(LocalDate.of(2099, 6, 1))).isEqualTo("9900");
+        assertThat(DocumentNumbers.financialYear(LocalDate.of(2026, 12, 20))).isEqualTo("2627");
+        assertThat(DocumentNumbers.financialYear(LocalDate.of(2027, 3, 31))).isEqualTo("2627");
+        assertThat(DocumentNumbers.financialYear(LocalDate.of(2027, 4, 1))).isEqualTo("2728");
+        assertThat(DocumentNumbers.financialYear(LocalDate.of(2099, 6, 1))).isEqualTo("9900");
     }
 
     @Test

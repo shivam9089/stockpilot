@@ -133,6 +133,39 @@ public abstract class IntegrationTest {
         return ((Number) JsonPath.read(body, "$.id")).longValue();
     }
 
+    @Autowired protected org.springframework.jdbc.core.JdbcTemplate jdbc;
+
+    /** Opening stock of one batch. */
+    protected void stock(Session s, long storeId, long variantId, int qty, String batchNo, java.time.LocalDate expiry) {
+        post(s, "/api/v1/stores/" + storeId + "/adjustments", Map.of("reason", "OPENING_STOCK", "lines",
+                java.util.List.of(Map.of("variantId", variantId, "qtyDelta", qty, "batchNo", batchNo,
+                        "expiryDate", expiry.toString())))).expectStatus().isCreated();
+    }
+
+    protected int onHand(Session s, long storeId, long variantId) {
+        return JsonPath.read(body(get(s, "/api/v1/stores/" + storeId + "/stock/" + variantId), 200), "$.item.onHand");
+    }
+
+    protected Integer batchQty(long storeId, long variantId, String batchNo) {
+        var rows = jdbc.queryForList("select qty_on_hand from batches where store_id = ? and variant_id = ? and batch_no = ?",
+                Integer.class, storeId, variantId, batchNo);
+        return rows.isEmpty() ? null : rows.getFirst();
+    }
+
+    /** on_hand = Σ batches = Σ ledger for every stock row of the store, and 0 ≤ reserved ≤ on_hand. */
+    protected void assertLedgerBalanced(long storeId) {
+        Integer mismatches = jdbc.queryForObject("""
+                select count(*) from stock_levels l
+                where l.store_id = ? and (
+                  l.on_hand <> coalesce((select sum(b.qty_on_hand) from batches b
+                                         where b.store_id = l.store_id and b.variant_id = l.variant_id), 0)
+                  or l.on_hand <> coalesce((select sum(m.qty_delta) from stock_movements m
+                                         where m.store_id = l.store_id and m.variant_id = l.variant_id), 0)
+                  or l.reserved < 0 or l.reserved > l.on_hand)
+                """, Integer.class, storeId);
+        org.assertj.core.api.Assertions.assertThat(mismatches).isZero();
+    }
+
     /** Owner invites a user to the given stores, who accepts. Returns the new user's session. */
     protected Session inviteAndAccept(Session owner, String role, long... storeIds) {
         String email = uniqueEmail(role.toLowerCase());

@@ -9,13 +9,13 @@ import java.util.regex.Pattern;
 /** Replaces SMTP in tests; lets tests read the links we email. */
 public class CapturingMailer implements Mailer {
 
-    public record Mail(String to, String subject, String text) {}
+    public record Mail(String to, String subject, String text, List<Attachment> attachments) {}
 
     private final List<Mail> sent = new CopyOnWriteArrayList<>();
 
     @Override
-    public void send(String to, String subject, String text) {
-        sent.add(new Mail(to, subject, text));
+    public void send(String to, String subject, String text, List<Attachment> attachments) {
+        sent.add(new Mail(to, subject, text, attachments));
     }
 
     public List<Mail> to(String email) {

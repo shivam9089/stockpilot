@@ -1,5 +1,7 @@
 package com.stockpilot.sales;
 
+import com.stockpilot.common.activity.ActivityLog;
+import com.stockpilot.common.activity.DocType;
 import com.stockpilot.common.error.ApiException;
 import com.stockpilot.common.persistence.Hql;
 import com.stockpilot.common.security.StoreAccessService;
@@ -43,15 +45,17 @@ public class OrderViews {
     private final UserRepository users;
     private final StoreAccessService access;
     private final OrgClock clock;
+    private final ActivityLog activity;
     private final Duration reservationTtl;
 
     public OrderViews(SalesOrderRepository orders, SalesReturnRepository returns, UserRepository users,
-            StoreAccessService access, OrgClock clock, @Value("${app.sales.reservation-ttl:15m}") Duration reservationTtl) {
+            StoreAccessService access, OrgClock clock, ActivityLog activity, @Value("${app.sales.reservation-ttl:15m}") Duration reservationTtl) {
         this.orders = orders;
         this.returns = returns;
         this.users = users;
         this.access = access;
         this.clock = clock;
+        this.activity = activity;
         this.reservationTtl = reservationTtl;
     }
 
@@ -68,6 +72,7 @@ public class OrderViews {
 
     /** Must be called inside a transaction (lines, allocations and batches load lazily, in batches). */
     OrderDetail detail(SalesOrder o) {
+        var timeline = activity.timeline(DocType.SALE, o.getId()); // flushes first, so the version is current
         List<SalesReturn> rets = o.getId() == null ? List.of() : returns.findByOrderIdOrderByIdAsc(o.getId());
         Set<Long> userIds = new HashSet<>();
         if (o.getCreatedBy() != null) userIds.add(o.getCreatedBy());
@@ -92,7 +97,7 @@ public class OrderViews {
                 o.getTaxTotal(), o.getItemsTotal(), o.getRoundOff(), o.getGrandTotal(), o.getAmountTendered(),
                 o.getChangeDue(), o.getRefundedTotal(), o.getCreatedAt() != null ? o.getCreatedAt() : clock.now(),
                 o.getReservedAt(), reservedUntil, o.getPaidAt(), o.getCancelledAt(), o.getCancelReason(),
-                names.get(o.getCreatedBy()), o.getVersion(), lines, payments, returnDtos);
+                names.get(o.getCreatedBy()), o.getVersion(), lines, payments, returnDtos, timeline);
     }
 
     /** Newest first. q matches invoice number, customer name or phone. Days are the org's calendar days. */

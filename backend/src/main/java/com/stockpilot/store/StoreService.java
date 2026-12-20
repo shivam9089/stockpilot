@@ -32,6 +32,12 @@ public class StoreService {
     }
 
     @Transactional(readOnly = true)
+    public List<StoreDtos.StoreDirectoryEntry> directory() {
+        return stores.findAllByOrderByNameAsc().stream().filter(Store::isActive)
+                .map(s -> new StoreDtos.StoreDirectoryEntry(s.getId(), s.getCode(), s.getName(), s.getType())).toList();
+    }
+
+    @Transactional(readOnly = true)
     public StoreResponse get(long id) {
         return StoreResponse.of(access.require(id));
     }

@@ -85,15 +85,20 @@ public class InventoryService {
     @Transactional(propagation = Propagation.MANDATORY)
     public List<StockMovement> post(Store store, MovementType type, String refType, Long refId, List<StockLine> lines,
             Options options) {
-        // A variant may appear twice only when each line names a different batch (a return that
-        // goes back into two batches); otherwise two lines for one variant is a client mistake.
-        Set<List<Long>> seen = new HashSet<>();
+        // A variant may appear more than once only when each line is about a different batch
+        // (a delivery of two lots, a return into two batches). Two lines that would land in the
+        // same place, or two FEFO removals of one variant, are a client mistake.
+        Set<List<Object>> seen = new HashSet<>();
+        Set<Long> fefoRemovals = new HashSet<>();
         Set<Long> variantIds = new HashSet<>();
         for (StockLine l : lines) {
             if (l.qtyDelta() == 0) throw ApiException.badRequest("VALIDATION_FAILED", "Quantity can't be 0");
-            if (!seen.add(java.util.Arrays.asList(l.variantId(), l.batchId()))
-                    || (l.batchId() == null && variantIds.contains(l.variantId()))) {
-                throw ApiException.badRequest("DUPLICATE_LINE", "Each variant may appear only once per posting");
+            boolean in = l.qtyDelta() > 0;
+            String lot = in && l.batchId() == null ? normalBatchNo(l.batchNo()) : null;
+            boolean fresh = seen.add(java.util.Arrays.asList(l.variantId(), l.batchId(), in, lot));
+            boolean fefoTwice = !in && l.batchId() == null && !fefoRemovals.add(l.variantId());
+            if (!fresh || fefoTwice) {
+                throw ApiException.badRequest("DUPLICATE_LINE", "Each variant may appear only once per batch in a posting");
             }
             variantIds.add(l.variantId());
         }
@@ -161,7 +166,7 @@ public class InventoryService {
                     .filter(x -> x.getStore().getId().equals(store.getId()) && x.getVariant().getId().equals(variant.getId()))
                     .orElseThrow(() -> ApiException.badRequest("BATCH_NOT_FOUND", "Batch not found for this item in this store"));
         }
-        String batchNo = line.batchNo() == null || line.batchNo().isBlank() ? Batch.NO_BATCH : line.batchNo().trim();
+        String batchNo = normalBatchNo(line.batchNo());
         var existing = batches.findByStoreIdAndVariantIdAndBatchNo(store.getId(), variant.getId(), batchNo);
         if (existing.isPresent()) {
             Batch b = existing.get();
@@ -183,6 +188,10 @@ public class InventoryService {
         batch.addQty(delta);
         level.addOnHand(delta);
         return movements.save(new StockMovement(store, variant, batch, delta, level.getOnHand(), type, refType, refId, by));
+    }
+
+    private static String normalBatchNo(String batchNo) {
+        return batchNo == null || batchNo.isBlank() ? Batch.NO_BATCH : batchNo.trim();
     }
 
     private static ApiException insufficient(ProductVariant v, int available) {

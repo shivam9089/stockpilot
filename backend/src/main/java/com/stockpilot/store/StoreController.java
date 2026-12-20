@@ -31,6 +31,12 @@ public class StoreController {
         return service.listVisible();
     }
 
+    @GetMapping("/directory")
+    @PreAuthorize("hasAnyRole('OWNER','MANAGER')")
+    public List<StoreDtos.StoreDirectoryEntry> directory() {
+        return service.directory();
+    }
+
     @GetMapping("/{id}")
     public StoreResponse get(@PathVariable long id) {
         return service.get(id);

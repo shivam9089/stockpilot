@@ -34,6 +34,16 @@ public class ApiException extends RuntimeException {
         return new ApiException(HttpStatus.CONFLICT, code, message);
     }
 
+    /** 409 INVALID_STATE_TRANSITION, e.g. "A cancelled order can't become paid". */
+    public static ApiException invalidTransition(String noun, Enum<?> from, Enum<?> to) {
+        return conflict("INVALID_STATE_TRANSITION", "A " + words(from) + " " + noun + " can't become " + words(to))
+                .with("status", from.name());
+    }
+
+    private static String words(Enum<?> e) {
+        return e.name().toLowerCase().replace('_', ' ');
+    }
+
     public static ApiException badRequest(String code, String message) {
         return new ApiException(HttpStatus.BAD_REQUEST, code, message);
     }

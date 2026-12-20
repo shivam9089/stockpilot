@@ -41,6 +41,12 @@ const router = createBrowserRouter([
           { path: '/products', lazy: () => import('@/features/catalog/ProductsPage').then((m) => ({ Component: m.ProductsPage })) },
           { path: '/products/new', lazy: () => import('@/features/catalog/NewProductPage').then((m) => ({ Component: m.NewProductPage })) },
           { path: '/products/:id', lazy: () => import('@/features/catalog/ProductDetailPage').then((m) => ({ Component: m.ProductDetailPage })) },
+          { path: '/purchase-orders', lazy: () => import('@/features/purchasing/PurchaseOrdersPage').then((m) => ({ Component: m.PurchaseOrdersPage })) },
+          { path: '/purchase-orders/new', lazy: () => import('@/features/purchasing/NewPurchaseOrderPage').then((m) => ({ Component: m.NewPurchaseOrderPage })) },
+          { path: '/purchase-orders/:id', lazy: () => import('@/features/purchasing/PurchaseOrderDetailPage').then((m) => ({ Component: m.PurchaseOrderDetailPage })) },
+          { path: '/transfers', lazy: () => import('@/features/transfers/TransfersPage').then((m) => ({ Component: m.TransfersPage })) },
+          { path: '/transfers/new', lazy: () => import('@/features/transfers/NewTransferPage').then((m) => ({ Component: m.NewTransferPage })) },
+          { path: '/transfers/:id', lazy: () => import('@/features/transfers/TransferDetailPage').then((m) => ({ Component: m.TransferDetailPage })) },
           { path: '/catalog/setup', lazy: () => import('@/features/catalog/CatalogSetupPage').then((m) => ({ Component: m.CatalogSetupPage })) },
           {
             path: '/settings',

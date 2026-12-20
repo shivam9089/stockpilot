@@ -1,5 +1,6 @@
 package com.stockpilot.common.mail;
 
+import java.util.List;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
@@ -23,9 +24,13 @@ public class MailAfterCommit {
     }
 
     public void send(String to, String subject, String text) {
+        send(to, subject, text, List.of());
+    }
+
+    public void send(String to, String subject, String text, List<Mailer.Attachment> attachments) {
         Runnable job = () -> {
             try {
-                mailer.send(to, subject, text);
+                mailer.send(to, subject, text, attachments);
             } catch (RuntimeException e) {
                 log.error("Email to {} failed: {}", to, e.getMessage());
             }
