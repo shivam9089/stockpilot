@@ -1,6 +1,7 @@
 package com.stockpilot.inventory;
 
 import jakarta.persistence.LockModeType;
+import java.time.LocalDate;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
@@ -28,6 +29,30 @@ public interface StockLevelRepository extends JpaRepository<StockLevel, Long> {
     Optional<StockLevel> lock(long storeId, long variantId);
 
     Optional<StockLevel> findByStoreIdAndVariantId(long storeId, long variantId);
+
+    /**
+     * The "conditional update" reservation: check and increment in one statement, so there is no
+     * window between reading the balance and writing it. Postgres takes the row lock, re-checks the
+     * WHERE clause against the latest committed row if another transaction got there first, and
+     * reports 0 rows when there isn't enough sellable (on hand, unreserved, unexpired) stock.
+     */
+    @Modifying(flushAutomatically = true)
+    @Query(value = """
+            update stock_levels l
+               set reserved = l.reserved + :qty, version = l.version + 1, updated_at = now()
+             where l.org_id = :orgId and l.store_id = :storeId and l.variant_id = :variantId
+               and l.on_hand - l.reserved - coalesce((select sum(b.qty_on_hand) from batches b
+                     where b.store_id = l.store_id and b.variant_id = l.variant_id and b.expiry_date < :today), 0) >= :qty
+            """, nativeQuery = true)
+    int reserveIfAvailable(long orgId, long storeId, long variantId, int qty, LocalDate today);
+
+    /** Gives held stock back (cancel, reservation expiry). 0 rows means less was reserved than released: a bug. */
+    @Modifying(flushAutomatically = true)
+    @Query(value = """
+            update stock_levels set reserved = reserved - :qty, version = version + 1, updated_at = now()
+             where org_id = :orgId and store_id = :storeId and variant_id = :variantId and reserved >= :qty
+            """, nativeQuery = true)
+    int release(long orgId, long storeId, long variantId, int qty);
 
     @Query("select l.variant.id, l.onHand - l.reserved from StockLevel l where l.store.id = :storeId and l.variant.id in :variantIds")
     List<Object[]> availableRows(long storeId, Collection<Long> variantIds);

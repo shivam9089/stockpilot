@@ -2,9 +2,10 @@ import { Link } from 'react-router'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { useSession } from '@/features/auth/session'
 import { useStockSummary } from '@/features/inventory/api'
+import { useSalesSummary } from '@/features/sales/api'
 import { useCurrentStore } from '@/hooks/useCurrentStore'
 import { useDocumentTitle } from '@/hooks/useDocumentTitle'
-import { count, moneyShort } from '@/lib/format'
+import { count, money, moneyShort } from '@/lib/format'
 
 export function DashboardPage() {
   useDocumentTitle('Dashboard')
@@ -12,6 +13,7 @@ export function DashboardPage() {
   const { store } = useCurrentStore()
   const summary = useStockSummary(store?.id)
   const s = summary.data
+  const sales = useSalesSummary(store?.id).data
   const inv = (view?: string) => `/inventory?store=${store?.id}${view ? `&view=${view}` : ''}`
 
   return (
@@ -23,7 +25,9 @@ export function DashboardPage() {
         </p>
       </div>
       {store && (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+          <Tile label="Sales today" value={sales ? money(sales.net) : '…'} to={`/orders?store=${store.id}`}
+            hint={sales ? `${count(sales.orders)} bills${sales.heldOrders ? ` · ${sales.heldOrders} held` : ''}` : undefined} />
           <Tile label="Stock value (at cost)" value={s ? moneyShort(s.stockValue) : '…'} hint={s ? `${count(s.unitsOnHand)} units` : undefined} to={inv()} />
           <Tile label="Items in catalog" value={s ? count(s.activeVariants) : '…'} to="/products" />
           <Tile label="Low stock" value={s ? count(s.lowStock) : '…'} tone={s && s.lowStock > 0 ? 'warn' : undefined} hint="At or below reorder level" to={inv('low')} />
@@ -31,7 +35,7 @@ export function DashboardPage() {
             hint={s ? `${count(s.expired)} batches already expired` : undefined} to={inv('expiring')} />
         </div>
       )}
-      <p className="text-sm text-muted-foreground">Sales and the POS arrive next (Week 4).</p>
+      {store && <p className="text-sm"><Link to={`/pos?store=${store.id}`} className="underline">Open the POS</Link> to start a sale.</p>}
     </section>
   )
 }

@@ -1,6 +1,6 @@
 package com.stockpilot.inventory;
 
-/** Why stock moved. Later weeks add SALE, RETURN, PURCHASE_RECEIPT, TRANSFER_*, EXPIRY_WRITE_OFF postings. */
+/** Why stock moved. PURCHASE_RECEIPT, TRANSFER_* and EXPIRY_WRITE_OFF postings arrive in Weeks 5-6. */
 public enum MovementType {
     OPENING,
     ADJUSTMENT,

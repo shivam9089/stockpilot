@@ -49,6 +49,8 @@ export function AppLayout() {
 
           <nav className="flex items-center gap-1" aria-label="Main">
             <NavLink to="/" end className={navClass}>Dashboard</NavLink>
+            <NavLink to="/pos" className={navClass}>POS</NavLink>
+            <NavLink to="/orders" className={navClass}>Orders</NavLink>
             <NavLink to="/inventory" className={navClass}>Inventory</NavLink>
             <NavLink to="/products" className={navClass}>Products</NavLink>
             {user.role !== 'CASHIER' && <NavLink to="/catalog/setup" className={navClass}>Suppliers</NavLink>}

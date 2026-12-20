@@ -1,5 +1,6 @@
 package com.stockpilot.common.error;
 
+import java.util.LinkedHashMap;
 import java.util.Map;
 import org.springframework.http.HttpStatus;
 
@@ -12,6 +13,7 @@ public class ApiException extends RuntimeException {
     private final HttpStatus status;
     private final String code;
     private final Map<String, String> headers;
+    private final Map<String, Object> properties = new LinkedHashMap<>();
 
     public ApiException(HttpStatus status, String code, String message) {
         this(status, code, message, Map.of());
@@ -54,5 +56,15 @@ public class ApiException extends RuntimeException {
 
     public Map<String, String> getHeaders() {
         return headers;
+    }
+
+    /** Extra Problem Details members, e.g. which variant was out of stock, for the UI to point at. */
+    public ApiException with(String name, Object value) {
+        properties.put(name, value);
+        return this;
+    }
+
+    public Map<String, Object> getProperties() {
+        return properties;
     }
 }

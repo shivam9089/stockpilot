@@ -4,9 +4,9 @@ Read `PLAN.md` for the full plan. Update this file at the end of every session.
 
 ## Current status
 
-- **Phase:** Week 3 ✅ (catalog + inventory core), done 2026-12-20. Weeks 1–2 ✅ 2026-12-20.
-- **Next step:** Week 4, POS & concurrency, the centrepiece (see PLAN.md §8.1 and §11).
-- **Tests:** 56 backend (JUnit + Testcontainers Postgres/Redis), frontend typecheck/lint/build. Browser checks: Week 2 auth flow; Week 3 dashboard → inventory views → add/remove stock (FEFO) → product edit → history → create product.
+- **Phase:** Week 4 ✅ (POS + concurrency), done 2026-12-20. Weeks 1–3 ✅ 2026-12-20.
+- **Next step:** Week 5, purchasing & transfers (PLAN.md §11). Reuse `document_counters` for PO/transfer numbers and `InventoryService.post` for receipts/transfers.
+- **Tests:** 80 backend (JUnit + Testcontainers Postgres/Redis), frontend typecheck/lint/build. Opt-in benchmark: `./mvnw test -Dtest=ReservationBenchmark -Dsurefire.excludedGroups= -Dgroups=benchmark`. Browser checks: Week 2 auth flow; Week 3 inventory/catalog; Week 4 POS scan/search → charge (change) → invoice PDF → order detail → partial return.
 - **CI:** Week 1's frontend job failed (pnpm version not found); fixed in `6529c9b`, so check the next push's run.
 
 ## How to run
@@ -82,3 +82,18 @@ cd backend && ./mvnw -q package -DskipTests && java -jar target/backend-0.0.1-SN
 - **Seeder** (`seed/DemoSeeder`, profile `seed`): goes through the real services with a fake owner `SecurityContext` + `TenantContext`; deterministic `Random(42)`; reset deletes the old demo org (audit rows first: they have no FK to the org). Runs with `server.port: 0`, because turning off the web stack removes `HttpSecurity`, which the security config needs.
 - Frontend: lists keep filters in the URL (`useSearchState`), `keepPreviousData` while paging, debounced search. Use `useWatch` rather than `form.watch()` (React Compiler lint). API calendar dates are parsed as local dates (`parseDay`), never `new Date('YYYY-MM-DD')` (UTC shift).
 - The browser tool's mouse clicks worked normally this time, so the Week 2 note about them was a tool problem.
+
+### Week 4: sales & POS
+- **Flow:** DRAFT → RESERVED → PAID → PARTIALLY_RETURNED/RETURNED; CANCELLED from DRAFT/RESERVED (anyone) or PAID (manager, nothing returned). Transitions only via `SalesOrder.moveTo` (409 `INVALID_STATE_TRANSITION`). `POST /stores/{id}/checkout` = create + reserve + pay in one transaction; `POST /stores/{id}/orders` with `hold=true` reserves for `app.sales.reservation-ttl` (15m); `ReservationExpiryJob` (every 60s, plain JDBC scan, then one tenant transaction per order) cancels stale holds.
+- **Reservation** = `stock_levels.reserved` only (no batches, no ledger). Payment posts SALE via `InventoryService.post(..., Options.sale(today))`: consumes the reservation and takes FEFO batches, **skipping expired ones**. Sellable = on_hand − reserved − units in expired batches. Allocations (`sales_line_allocations`) record which batches a line used; returns go back latest-expiry first.
+- **Strategies:** `ReservationMode` OPTIMISTIC / PESSIMISTIC / CONDITIONAL (`app.sales.reservation-mode`, default CONDITIONAL, see `docs/PERFORMANCE.md`: optimistic lost 68% of hot-item checkouts). The conditional path is a native UPDATE, so don't load the `StockLevel` entity before it in the same transaction (it would be stale).
+- **Why `SalesService` uses `TransactionTemplate`, not `@Transactional`:** `ConcurrencyRetry` must re-run the whole transaction (optimistic loss / deadlock), and an idempotency unique-index violation kills the transaction, so the replay lookup needs a fresh one.
+- **Idempotency:** header `Idempotency-Key` (8–64 `[A-Za-z0-9_-]`), unique per store; `request_hash` = SHA-256 of a canonical request string (`RequestHash`). The order row is inserted and flushed first, so a concurrent duplicate blocks on the index, then replays. Response header `Idempotent-Replayed`. The web cart keeps one key until the bill changes.
+- **Lock order** everywhere: order row (`orders.lock`) → stock rows by variant id → invoice counter. Invoice numbers `STORECODE/2627/00001` are gapless per store + financial year (`document_counters`, `INSERT … ON CONFLICT DO UPDATE … RETURNING`), taken last because they serialise payments per store.
+- **GST (`Gst`)**: prices are tax-inclusive; tax carved out per line; intra-state = two equal rounded halves (taxable = total − 2·half), IGST if the customer GSTIN's state ≠ store state (store GSTIN, else org GSTIN). Bill rounds to the rupee (HALF_UP). Refunds pro rata, the last one takes the remainder. Money is always scale 2 (`Gst.ZERO`, `Gst.money`), otherwise JSON shows `200` vs `200.00`.
+- Returns: same day (org timezone) for anyone, later → `MANAGER_REQUIRED`. Errors carry extra fields via `ApiException.with(...)` (e.g. `OUT_OF_STOCK` has `variantId`, `available`).
+- **Invoice PDF:** OpenPDF 4 (package `org.openpdf.text`), Helvetica (no ₹ glyph → "Rs."). The web fetches it as a blob (needs the auth header) and opens it in a new tab.
+- `management.health.mail.enabled=false`: SMTP being down made `/actuator/health` 503 (and failed `healthIsUp` whenever Mailpit wasn't running, including CI).
+- Scheduling: `SchedulingConfig` (`app.scheduling.enabled`, off in the seed profile). ShedLock comes in Week 6.
+- `Hql` moved to `common/persistence` (public) for use outside inventory.
+

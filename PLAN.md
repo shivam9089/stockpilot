@@ -315,15 +315,15 @@ Store switcher in the header (assigned stores only). Selected store lives in the
 - [x] Web: products list/detail/new (variants editor, stock by store, history), inventory with low/expiring views, item page with batches + add/remove stock, ledger, suppliers & categories, dashboard tiles
 - **Done when:** a manager can build a catalog, enter opening stock and see the ledger. ✅ (checked in the browser)
 
-### Week 4: POS & Concurrency (the centrepiece)
-- [ ] Sales orders + lines + GST calculation (CGST/SGST vs IGST), discounts, rounding rules
-- [ ] Reserve → pay → commit with FEFO allocation; cancel/return puts stock back in the right batch
-- [ ] Optimistic locking + retry; pessimistic + conditional-update variants behind one interface for the benchmark
-- [ ] Idempotency-Key on checkout; reservation expiry job
-- [ ] **Concurrency integration tests** (100 threads, last-10-units, multi-line deadlock test)
-- [ ] Invoice PDF (OpenPDF)
-- [ ] Web: POS screen (barcode input, keyboard shortcuts, cart, payment, invoice print), orders list/detail, returns
-- **Done when:** concurrency tests prove zero oversell; a full counter sale prints an invoice.
+### Week 4: POS & Concurrency (the centrepiece) ✅
+- [x] Sales orders + lines + GST on tax-inclusive prices (CGST/SGST vs IGST by place of supply), line discounts, bill rounded to the rupee
+- [x] Reserve → pay → commit with FEFO allocation (expired batches never sold); cancel/return puts stock back in the right batch
+- [x] Optimistic (+ retry), pessimistic and conditional-update reservations behind one interface; benchmarked (`docs/PERFORMANCE.md`), conditional is the default
+- [x] Idempotency-Key on checkout (replay / 422 on a different body); reservation expiry job (held bills, 15 min)
+- [x] **Concurrency integration tests** (100 threads for the last 10 units per strategy, opposite-order multi-line bills, holds vs sales, over HTTP)
+- [x] Invoice PDF (OpenPDF), gapless invoice numbers per store and financial year
+- [x] Web: POS screen (scan/search, keyboard shortcuts, persisted cart, split payment, change, hold, invoice print), orders list/detail, returns, cancel, take payment
+- **Done when:** concurrency tests prove zero oversell; a full counter sale prints an invoice. ✅ (checked in the browser)
 
 ### Week 5: Purchasing & Transfers
 - [ ] POs with state machine, send (email PDF to supplier), partial goods receipts → batches + movements

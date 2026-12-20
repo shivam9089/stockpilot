@@ -18,7 +18,7 @@ import org.hibernate.annotations.UpdateTimestamp;
 
 /**
  * Cached balance for one variant in one store: on_hand always equals the sum of its ledger rows
- * (and of its batches). reserved = held by open orders (Week 4); available = on_hand - reserved.
+ * (and of its batches). reserved = held by open orders; available = on_hand - reserved.
  */
 @Entity
 @Table(name = "stock_levels")
@@ -65,5 +65,10 @@ public class StockLevel {
 
     void addOnHand(int delta) {
         this.onHand += delta;
+    }
+
+    /** Optimistic and pessimistic reservation strategies; the caller has checked availability. */
+    void addReserved(int delta) {
+        this.reserved += delta;
     }
 }

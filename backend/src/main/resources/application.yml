@@ -54,6 +54,9 @@ management:
     health:
       probes:
         enabled: true
+  health:
+    mail:
+      enabled: false   # mail goes out after commit and failures are logged; an SMTP outage mustn't mark the API down
 
 springdoc:
   default-produces-media-type: application/json
@@ -80,6 +83,12 @@ app:
     forgot-per-ip-per-minute: ${RATE_LIMIT_FORGOT_IP:5}
   mail:
     from: ${MAIL_FROM:StockPilot <no-reply@stockpilot.local>}
+  concurrency:
+    attempts: 3              # a transaction that loses an optimistic-lock race or a deadlock is re-run this many times
+  sales:
+    reservation-mode: ${RESERVATION_MODE:CONDITIONAL}   # OPTIMISTIC | PESSIMISTIC | CONDITIONAL (docs/PERFORMANCE.md)
+    reservation-ttl: 15m     # held (RESERVED) bills release their stock after this
+    reservation-sweep: 60s
 
 logging:
   pattern:

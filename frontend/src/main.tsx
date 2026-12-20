@@ -32,6 +32,9 @@ const router = createBrowserRouter([
         element: <AppLayout />,
         children: [
           { path: '/', element: <DashboardPage /> },
+          { path: '/pos', lazy: () => import('@/features/sales/PosPage').then((m) => ({ Component: m.PosPage })) },
+          { path: '/orders', lazy: () => import('@/features/sales/OrdersPage').then((m) => ({ Component: m.OrdersPage })) },
+          { path: '/orders/:id', lazy: () => import('@/features/sales/OrderDetailPage').then((m) => ({ Component: m.OrderDetailPage })) },
           { path: '/inventory', lazy: () => import('@/features/inventory/InventoryPage').then((m) => ({ Component: m.InventoryPage })) },
           { path: '/inventory/movements', lazy: () => import('@/features/inventory/LedgerPage').then((m) => ({ Component: m.LedgerPage })) },
           { path: '/inventory/:variantId', lazy: () => import('@/features/inventory/StockItemPage').then((m) => ({ Component: m.StockItemPage })) },

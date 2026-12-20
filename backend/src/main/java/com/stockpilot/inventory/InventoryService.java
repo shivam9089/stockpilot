@@ -22,7 +22,7 @@ import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * The only way stock changes. Every caller (adjustments now; sales, receipts, transfers later)
+ * The only way stock changes. Every caller (adjustments, sales, returns; receipts and transfers later)
  * posts lines here, and for each line this service, in one transaction:
  * <ol>
  *   <li>locks the (store, variant) stock row (SELECT … FOR UPDATE), lines sorted by variant id so
@@ -37,7 +37,32 @@ public class InventoryService {
 
     /** qtyDelta > 0 receives stock (batchNo/expiry/unitCost describe the lot); < 0 removes it. */
     public record StockLine(long variantId, int qtyDelta, Long batchId, String batchNo, LocalDate expiryDate,
-            BigDecimal unitCost) {}
+            BigDecimal unitCost) {
+
+        public static StockLine remove(long variantId, int qty) {
+            return new StockLine(variantId, -qty, null, null, null, null);
+        }
+
+        /** Back into a known batch (returns, cancellations). */
+        public static StockLine restock(long variantId, long batchId, int qty) {
+            return new StockLine(variantId, qty, batchId, null, null, null);
+        }
+    }
+
+    /**
+     * @param consumeReservation removals also release the same quantity from {@code reserved}
+     *     (an order that reserved stock is now taking it), so they are checked against on_hand,
+     *     not against available.
+     * @param sellableOn if set, FEFO removals skip batches that expired before this date (selling);
+     *     if null they may take any batch (write-offs, corrections).
+     */
+    public record Options(boolean consumeReservation, LocalDate sellableOn) {
+        public static final Options DEFAULT = new Options(false, null);
+
+        public static Options sale(LocalDate today) {
+            return new Options(true, today);
+        }
+    }
 
     private final StockLevelRepository levels;
     private final BatchRepository batches;
@@ -54,16 +79,27 @@ public class InventoryService {
 
     @Transactional(propagation = Propagation.MANDATORY)
     public List<StockMovement> post(Store store, MovementType type, String refType, Long refId, List<StockLine> lines) {
-        Set<Long> seen = new HashSet<>();
+        return post(store, type, refType, refId, lines, Options.DEFAULT);
+    }
+
+    @Transactional(propagation = Propagation.MANDATORY)
+    public List<StockMovement> post(Store store, MovementType type, String refType, Long refId, List<StockLine> lines,
+            Options options) {
+        // A variant may appear twice only when each line names a different batch (a return that
+        // goes back into two batches); otherwise two lines for one variant is a client mistake.
+        Set<List<Long>> seen = new HashSet<>();
+        Set<Long> variantIds = new HashSet<>();
         for (StockLine l : lines) {
             if (l.qtyDelta() == 0) throw ApiException.badRequest("VALIDATION_FAILED", "Quantity can't be 0");
-            if (!seen.add(l.variantId())) {
+            if (!seen.add(java.util.Arrays.asList(l.variantId(), l.batchId()))
+                    || (l.batchId() == null && variantIds.contains(l.variantId()))) {
                 throw ApiException.badRequest("DUPLICATE_LINE", "Each variant may appear only once per posting");
             }
+            variantIds.add(l.variantId());
         }
-        Map<Long, ProductVariant> byId = variants.findAllWithProduct(seen).stream()
+        Map<Long, ProductVariant> byId = variants.findAllWithProduct(variantIds).stream()
                 .collect(Collectors.toMap(ProductVariant::getId, Function.identity()));
-        if (byId.size() != seen.size()) throw ApiException.badRequest("VARIANT_NOT_FOUND", "Unknown product variant");
+        if (byId.size() != variantIds.size()) throw ApiException.badRequest("VARIANT_NOT_FOUND", "Unknown product variant");
 
         AuthUser user = CurrentUser.orNull();
         long orgId = TenantContext.current();
@@ -78,8 +114,16 @@ public class InventoryService {
                 out.add(apply(store, variant, level, batch, line.qtyDelta(), type, refType, refId, by));
             } else {
                 int needed = -line.qtyDelta();
-                if (level.getAvailable() < needed) throw insufficient(variant, level.getAvailable());
-                for (var take : picks(store, variant, line.batchId(), needed)) {
+                if (options.consumeReservation()) {
+                    if (level.getReserved() < needed) {
+                        throw new IllegalStateException("Committing " + needed + " but only " + level.getReserved()
+                                + " reserved for variant " + variant.getId());
+                    }
+                    level.addReserved(-needed);
+                } else if (level.getAvailable() < needed) {
+                    throw insufficient(variant, level.getAvailable());
+                }
+                for (var take : picks(store, variant, line.batchId(), needed, options.sellableOn())) {
                     out.add(apply(store, variant, level, take.batch(), -take.qty(), type, refType, refId, by));
                 }
             }
@@ -90,7 +134,7 @@ public class InventoryService {
     private record Pick(Batch batch, int qty) {}
 
     /** Which batches a removal comes out of: the named one, or FEFO across all with stock. */
-    private List<Pick> picks(Store store, ProductVariant variant, Long batchId, int needed) {
+    private List<Pick> picks(Store store, ProductVariant variant, Long batchId, int needed, LocalDate sellableOn) {
         if (batchId != null) {
             Batch b = batches.findById(batchId)
                     .filter(x -> x.getStore().getId().equals(store.getId()) && x.getVariant().getId().equals(variant.getId()))
@@ -100,7 +144,9 @@ public class InventoryService {
         }
         List<Pick> out = new ArrayList<>();
         int left = needed;
-        for (Batch b : batches.findFefo(store.getId(), variant.getId())) {
+        List<Batch> candidates = sellableOn == null ? batches.findFefo(store.getId(), variant.getId())
+                : batches.findSellable(store.getId(), variant.getId(), sellableOn);
+        for (Batch b : candidates) {
             int take = Math.min(left, b.getQtyOnHand());
             out.add(new Pick(b, take));
             left -= take;

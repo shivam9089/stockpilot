@@ -1,4 +1,4 @@
-package com.stockpilot.inventory;
+package com.stockpilot.common.persistence;
 
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.TypedQuery;
@@ -11,17 +11,17 @@ import java.util.Map;
  * Tiny builder for optional filters: only the filters that are present become SQL, so there are
  * no "(:p is null or …)" tricks (which defeat indexes and confuse Postgres about parameter types).
  */
-final class Hql {
+public final class Hql {
 
     private final List<String> where = new ArrayList<>();
     private final Map<String, Object> params = new LinkedHashMap<>();
 
-    Hql where(String condition) {
+    public Hql where(String condition) {
         where.add(condition);
         return this;
     }
 
-    Hql where(String condition, String param, Object value) {
+    public Hql where(String condition, String param, Object value) {
         if (value != null) {
             where.add(condition);
             params.put(param, value);
@@ -29,16 +29,16 @@ final class Hql {
         return this;
     }
 
-    Hql param(String name, Object value) {
+    public Hql param(String name, Object value) {
         params.put(name, value);
         return this;
     }
 
-    String clause() {
+    public String clause() {
         return where.isEmpty() ? "" : " where " + String.join(" and ", where);
     }
 
-    <T> TypedQuery<T> query(EntityManager em, String hql, Class<T> type) {
+    public <T> TypedQuery<T> query(EntityManager em, String hql, Class<T> type) {
         TypedQuery<T> q = em.createQuery(hql, type);
         params.forEach((k, v) -> {
             if (hql.contains(":" + k)) q.setParameter(k, v);

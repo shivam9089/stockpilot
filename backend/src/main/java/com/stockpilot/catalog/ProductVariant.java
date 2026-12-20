@@ -82,4 +82,9 @@ public class ProductVariant extends TenantEntity {
     public boolean isActive() { return active; }
     public void setActive(boolean active) { this.active = active; }
     public long getVersion() { return version; }
+
+    /** "Paracetamol 500mg Strip of 10": what a cashier or an error message calls it. Loads the product. */
+    public String displayName() {
+        return product.getName() + " " + name;
+    }
 }

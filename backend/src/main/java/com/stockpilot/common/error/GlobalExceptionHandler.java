@@ -3,7 +3,6 @@ package com.stockpilot.common.error;
 import com.stockpilot.common.web.RequestIdFilter;
 import java.util.LinkedHashMap;
 import java.util.Map;
-import java.util.Map;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.slf4j.MDC;
@@ -34,8 +33,9 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     ResponseEntity<ProblemDetail> handleApi(ApiException ex) {
         HttpHeaders headers = new HttpHeaders();
         ex.getHeaders().forEach(headers::add);
-        return ResponseEntity.status(ex.getStatus()).headers(headers)
-                .body(problem(ex.getStatus(), ex.getCode(), ex.getMessage()));
+        ProblemDetail body = problem(ex.getStatus(), ex.getCode(), ex.getMessage());
+        ex.getProperties().forEach(body::setProperty);
+        return ResponseEntity.status(ex.getStatus()).headers(headers).body(body);
     }
 
     /** Thrown by @PreAuthorize when the role doesn't match. */

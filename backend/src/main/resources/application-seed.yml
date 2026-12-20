@@ -6,3 +6,5 @@ app:
     enabled: true
     products: 900
     password: ${SEED_PASSWORD:Demo@12345}   # demo logins only; local/dev data
+  scheduling:
+    enabled: false   # no background jobs while seeding

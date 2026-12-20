@@ -15,6 +15,7 @@ import jakarta.persistence.Version;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
+import org.hibernate.annotations.BatchSize;
 import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.TenantId;
 import org.hibernate.annotations.UpdateTimestamp;
@@ -22,6 +23,7 @@ import org.hibernate.annotations.UpdateTimestamp;
 /** A lot of one variant in one store, with its own expiry and cost. Untracked products use batch "-". */
 @Entity
 @Table(name = "batches")
+@BatchSize(size = 50) // order lines show their batches: load the proxies 50 at a time, not one by one
 public class Batch {
 
     public static final String NO_BATCH = "-";

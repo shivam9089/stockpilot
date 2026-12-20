@@ -1,6 +1,7 @@
 package com.stockpilot.inventory;
 
 import com.stockpilot.common.error.ApiException;
+import com.stockpilot.common.persistence.Hql;
 import com.stockpilot.common.security.AuthUser;
 import com.stockpilot.common.security.CurrentUser;
 import com.stockpilot.common.web.PageResponse;

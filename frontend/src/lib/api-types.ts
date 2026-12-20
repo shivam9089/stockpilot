@@ -36,6 +36,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/stores/{storeId}/orders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["list_1"];
+        put?: never;
+        /** Start a bill to pay later; hold=true reserves its stock for app.sales.reservation-ttl */
+        post: operations["create_1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/stores/{storeId}/checkout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Counter sale in one step: create, reserve and pay
+         * @description Requires an Idempotency-Key header. Repeating the request with the same key returns the original order (header Idempotent-Replayed: true); a different body with the same key is 422.
+         */
+        post: operations["checkout"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/stores/{storeId}/adjustments": {
         parameters: {
             query?: never;
@@ -84,6 +121,72 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/orders/{orderId}/returns": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Return some or all units; same day for anyone, later for managers */
+        post: operations["createReturn"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orders/{orderId}/reserve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["reserve"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orders/{orderId}/pay": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["pay"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orders/{orderId}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cancel. Unpaid: releases held stock. Paid (manager): restocks and refunds everything */
+        post: operations["cancel"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/invites": {
         parameters: {
             query?: never;
@@ -93,7 +196,7 @@ export interface paths {
         };
         get: operations["pending"];
         put?: never;
-        post: operations["create_1"];
+        post: operations["create_2"];
         delete?: never;
         options?: never;
         head?: never;
@@ -395,7 +498,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_1"];
+        get: operations["list_2"];
         put?: never;
         post?: never;
         delete?: never;
@@ -452,6 +555,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/stores/{storeId}/sales/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Takings for one day (default today, org timezone): gross, refunds, net by payment method */
+        get: operations["summary_1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/stores/{storeId}/movements": {
         parameters: {
             query?: never;
@@ -476,6 +596,38 @@ export interface paths {
             cookie?: never;
         };
         get: operations["productHistory"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orders/{orderId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["get_2"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orders/{orderId}/invoice.pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["invoice"];
         put?: never;
         post?: never;
         delete?: never;
@@ -576,6 +728,146 @@ export interface components {
             address: string | null;
             gstin: string | null;
             active: boolean;
+        };
+        CreateOrderRequest: {
+            customer?: components["schemas"]["CustomerRequest"];
+            lines: components["schemas"]["LineRequest"][];
+            hold?: boolean;
+        };
+        CustomerRequest: {
+            name?: string;
+            phone?: string;
+            gstin?: string;
+        };
+        LineRequest: {
+            /** Format: int64 */
+            variantId: number;
+            /** Format: int32 */
+            qty: number;
+            discount?: number;
+        };
+        AllocationDto: {
+            /** Format: int64 */
+            batchId: number;
+            batchNo: string;
+            /** Format: date */
+            expiryDate: string | null;
+            /** Format: int32 */
+            qty: number;
+            /** Format: int32 */
+            qtyReturned: number;
+        };
+        OrderDetail: {
+            /** Format: int64 */
+            id: number;
+            /** Format: int64 */
+            storeId: number;
+            storeName: string;
+            /** @enum {string} */
+            status: "DRAFT" | "RESERVED" | "PAID" | "PARTIALLY_RETURNED" | "RETURNED" | "CANCELLED";
+            invoiceNo: string | null;
+            customerName: string | null;
+            customerPhone: string | null;
+            customerGstin: string | null;
+            placeOfSupply: string | null;
+            interstate: boolean;
+            subtotal: number;
+            discountTotal: number;
+            cgstTotal: number;
+            sgstTotal: number;
+            igstTotal: number;
+            taxTotal: number;
+            itemsTotal: number;
+            roundOff: number;
+            grandTotal: number;
+            amountTendered: number;
+            changeDue: number;
+            refundedTotal: number;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            reservedAt: string | null;
+            /** Format: date-time */
+            reservedUntil: string | null;
+            /** Format: date-time */
+            paidAt: string | null;
+            /** Format: date-time */
+            cancelledAt: string | null;
+            cancelReason: string | null;
+            createdByName: string | null;
+            /** Format: int64 */
+            version: number;
+            lines: components["schemas"]["OrderLineDto"][];
+            payments: components["schemas"]["PaymentDto"][];
+            returns: components["schemas"]["ReturnDto"][];
+        };
+        OrderLineDto: {
+            /** Format: int64 */
+            id: number;
+            /** Format: int32 */
+            lineNo: number;
+            /** Format: int64 */
+            variantId: number;
+            sku: string;
+            productName: string;
+            variantName: string;
+            hsnCode: string | null;
+            /** Format: int32 */
+            qty: number;
+            /** Format: int32 */
+            qtyReturned: number;
+            mrp: number;
+            unitPrice: number;
+            discount: number;
+            gstRate: number;
+            taxableValue: number;
+            cgst: number;
+            sgst: number;
+            igst: number;
+            lineTotal: number;
+            refundedAmount: number;
+            allocations: components["schemas"]["AllocationDto"][];
+        };
+        PaymentDto: {
+            /** Format: int64 */
+            id: number;
+            /** @enum {string} */
+            kind: "PAYMENT" | "REFUND";
+            /** @enum {string} */
+            method: "CASH" | "UPI" | "CARD";
+            amount: number;
+            reference: string | null;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        ReturnDto: {
+            /** Format: int64 */
+            id: number;
+            /** Format: date-time */
+            createdAt: string;
+            reason: string | null;
+            /** @enum {string} */
+            refundMethod: "CASH" | "UPI" | "CARD";
+            refundTotal: number;
+            lines: components["schemas"]["ReturnLineDto"][];
+        };
+        ReturnLineDto: {
+            /** Format: int64 */
+            orderLineId: number;
+            /** Format: int32 */
+            qty: number;
+            amount: number;
+        };
+        CheckoutRequest: {
+            customer?: components["schemas"]["CustomerRequest"];
+            lines: components["schemas"]["LineRequest"][];
+            payments: components["schemas"]["PaymentRequest"][];
+        };
+        PaymentRequest: {
+            /** @enum {string} */
+            method: "CASH" | "UPI" | "CARD";
+            amount: number;
+            reference?: string;
         };
         AdjustmentLine: {
             /** Format: int64 */
@@ -700,6 +992,24 @@ export interface components {
             active: boolean;
             /** Format: int64 */
             version: number;
+        };
+        ReturnLineRequest: {
+            /** Format: int64 */
+            lineId: number;
+            /** Format: int32 */
+            qty: number;
+        };
+        ReturnRequest: {
+            lines: components["schemas"]["ReturnLineRequest"][];
+            /** @enum {string} */
+            refundMethod: "CASH" | "UPI" | "CARD";
+            reason?: string;
+        };
+        PayRequest: {
+            payments: components["schemas"]["PaymentRequest"][];
+        };
+        CancelRequest: {
+            reason?: string;
         };
         CreateInviteRequest: {
             /** Format: email */
@@ -984,6 +1294,49 @@ export interface components {
             /** Format: date */
             today: string;
         };
+        SalesSummary: {
+            /** Format: date */
+            day: string;
+            /** Format: int64 */
+            orders: number;
+            gross: number;
+            refunds: number;
+            net: number;
+            cash: number;
+            upi: number;
+            card: number;
+            /** Format: int64 */
+            heldOrders: number;
+        };
+        OrderRow: {
+            /** Format: int64 */
+            id: number;
+            invoiceNo: string | null;
+            /** @enum {string} */
+            status: "DRAFT" | "RESERVED" | "PAID" | "PARTIALLY_RETURNED" | "RETURNED" | "CANCELLED";
+            customerName: string | null;
+            customerPhone: string | null;
+            /** Format: int64 */
+            itemCount: number;
+            grandTotal: number;
+            refundedTotal: number;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            paidAt: string | null;
+            createdByName: string | null;
+        };
+        PageResponseOrderRow: {
+            items: components["schemas"]["OrderRow"][];
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            size: number;
+            /** Format: int64 */
+            totalElements: number;
+            /** Format: int32 */
+            totalPages: number;
+        };
         PageResponseMovementRow: {
             items: components["schemas"]["MovementRow"][];
             /** Format: int32 */
@@ -1141,6 +1494,89 @@ export interface operations {
             };
         };
     };
+    list_1: {
+        parameters: {
+            query?: {
+                status?: "DRAFT" | "RESERVED" | "PAID" | "PARTIALLY_RETURNED" | "RETURNED" | "CANCELLED";
+                q?: string;
+                from?: string;
+                to?: string;
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path: {
+                storeId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PageResponseOrderRow"];
+                };
+            };
+        };
+    };
+    create_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                storeId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateOrderRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderDetail"];
+                };
+            };
+        };
+    };
+    checkout: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+            };
+            path: {
+                storeId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CheckoutRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderDetail"];
+                };
+            };
+        };
+    };
     adjust: {
         parameters: {
             query?: never;
@@ -1245,6 +1681,106 @@ export interface operations {
             };
         };
     };
+    createReturn: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orderId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReturnRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderDetail"];
+                };
+            };
+        };
+    };
+    reserve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orderId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderDetail"];
+                };
+            };
+        };
+    };
+    pay: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orderId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PayRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderDetail"];
+                };
+            };
+        };
+    };
+    cancel: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orderId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["CancelRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderDetail"];
+                };
+            };
+        };
+    };
     pending: {
         parameters: {
             query?: never;
@@ -1265,7 +1801,7 @@ export interface operations {
             };
         };
     };
-    create_1: {
+    create_2: {
         parameters: {
             query?: never;
             header?: never;
@@ -1812,7 +2348,7 @@ export interface operations {
             };
         };
     };
-    list_1: {
+    list_2: {
         parameters: {
             query?: never;
             header?: never;
@@ -1907,6 +2443,30 @@ export interface operations {
             };
         };
     };
+    summary_1: {
+        parameters: {
+            query?: {
+                day?: string;
+            };
+            header?: never;
+            path: {
+                storeId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SalesSummary"];
+                };
+            };
+        };
+    };
     movements: {
         parameters: {
             query?: {
@@ -1954,6 +2514,52 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HistoryEntry"][];
+                };
+            };
+        };
+    };
+    get_2: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orderId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderDetail"];
+                };
+            };
+        };
+    };
+    invoice: {
+        parameters: {
+            query?: {
+                download?: boolean;
+            };
+            header?: never;
+            path: {
+                orderId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": string;
                 };
             };
         };
