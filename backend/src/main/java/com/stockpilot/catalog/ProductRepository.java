@@ -1,5 +1,6 @@
 package com.stockpilot.catalog;
 
+import java.util.List;
 import java.util.Optional;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -21,4 +22,9 @@ public interface ProductRepository extends JpaRepository<Product, Long>, JpaSpec
     Optional<Product> findDetail(long id);
 
     long countByActiveTrue();
+
+    /** CSV import: a row joins an existing product with the same name and brand. */
+    List<Product> findByNameIgnoreCaseAndBrandIgnoreCase(String name, String brand);
+
+    List<Product> findByNameIgnoreCaseAndBrandIsNull(String name);
 }

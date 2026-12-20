@@ -28,6 +28,28 @@ spring:
   mvc:
     problemdetails:
       enabled: true
+  servlet:
+    multipart:
+      max-file-size: 10MB        # product CSV imports
+      max-request-size: 10MB
+  task:
+    execution:
+      mode: force                # keep Boot's applicationTaskExecutor although Batch defines its own executor
+  batch:
+    job:
+      enabled: false             # never run jobs at startup: they're triggered by NightlyJobs or the API
+    jdbc:
+      initialize-schema: never   # Flyway creates the BATCH_* tables (V6)
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    producer:
+      acks: all
+    consumer:
+      group-id: stockpilot
+      auto-offset-reset: earliest
+    listener:
+      missing-topics-fatal: false
+      concurrency: 3             # one consumer thread per partition; each key (aggregate) still stays in order
   data:
     redis:
       url: ${REDIS_URL:redis://localhost:6379}
@@ -85,6 +107,13 @@ app:
     from: ${MAIL_FROM:StockPilot <no-reply@stockpilot.local>}
   concurrency:
     attempts: 3              # a transaction that loses an optimistic-lock race or a deadlock is re-run this many times
+  events:
+    publish-interval: 1s     # OutboxPublisher: how often unpublished outbox rows are sent to Kafka
+  jobs:
+    zone: Asia/Kolkata
+    expiry-cron: "0 0 2 * * *"
+    reorder-cron: "0 0 3 * * *"
+    reconcile-cron: "0 30 3 * * *"
   sales:
     reservation-mode: ${RESERVATION_MODE:CONDITIONAL}   # OPTIMISTIC | PESSIMISTIC | CONDITIONAL (docs/PERFORMANCE.md)
     reservation-ttl: 15m     # held (RESERVED) bills release their stock after this

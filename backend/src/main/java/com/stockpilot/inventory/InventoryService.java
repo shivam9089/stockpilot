@@ -3,6 +3,8 @@ package com.stockpilot.inventory;
 import com.stockpilot.catalog.ProductVariant;
 import com.stockpilot.catalog.ProductVariantRepository;
 import com.stockpilot.common.error.ApiException;
+import com.stockpilot.common.events.EventTypes;
+import com.stockpilot.common.events.Outbox;
 import com.stockpilot.common.security.AuthUser;
 import com.stockpilot.common.security.CurrentUser;
 import com.stockpilot.common.tenancy.TenantContext;
@@ -68,13 +70,15 @@ public class InventoryService {
     private final BatchRepository batches;
     private final StockMovementRepository movements;
     private final ProductVariantRepository variants;
+    private final Outbox outbox;
 
     public InventoryService(StockLevelRepository levels, BatchRepository batches, StockMovementRepository movements,
-            ProductVariantRepository variants) {
+            ProductVariantRepository variants, Outbox outbox) {
         this.levels = levels;
         this.batches = batches;
         this.movements = movements;
         this.variants = variants;
+        this.outbox = outbox;
     }
 
     @Transactional(propagation = Propagation.MANDATORY)
@@ -132,6 +136,12 @@ public class InventoryService {
                     out.add(apply(store, variant, level, take.batch(), -take.qty(), type, refType, refId, by));
                 }
             }
+        }
+        // One stock.changed per (store, variant) touched, in the same transaction (outbox):
+        // low-stock alerts and anything else downstream react after commit.
+        for (Long variantId : new java.util.TreeSet<>(variantIds)) {
+            outbox.emit(EventTypes.STOCK_CHANGED, "stock", store.getId() + ":" + variantId,
+                    Map.of("storeId", store.getId(), "variantId", variantId));
         }
         return out;
     }

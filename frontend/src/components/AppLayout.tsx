@@ -4,6 +4,7 @@ import { NavLink, Outlet, useNavigate } from 'react-router'
 import { NativeSelect } from '@/components/forms'
 import { Button } from '@/components/ui/button'
 import { authApi } from '@/features/auth/api'
+import { useAlertSummary } from '@/features/alerts/api'
 import { useSession } from '@/features/auth/session'
 import { useCurrentStore } from '@/hooks/useCurrentStore'
 import { cn } from '@/lib/utils'
@@ -17,6 +18,7 @@ export function AppLayout() {
   const queryClient = useQueryClient()
   const navigate = useNavigate()
   const { store, stores, select } = useCurrentStore()
+  const openAlerts = useAlertSummary(store?.id, user.role !== 'CASHIER').data?.open
 
   const logout = async () => {
     await authApi.logout().catch(() => undefined) // sign out locally even if the call fails
@@ -56,6 +58,12 @@ export function AppLayout() {
             {user.role !== 'CASHIER' && <NavLink to="/purchase-orders" className={navClass}>Purchasing</NavLink>}
             {user.role !== 'CASHIER' && <NavLink to="/transfers" className={navClass}>Transfers</NavLink>}
             {user.role !== 'CASHIER' && <NavLink to="/catalog/setup" className={navClass}>Suppliers</NavLink>}
+            {user.role !== 'CASHIER' && (
+              <NavLink to="/alerts" className={navClass}>
+                Alerts{openAlerts ? <span className="ml-1.5 rounded-full bg-destructive px-1.5 py-0.5 text-xs font-medium text-white tabular-nums"
+                  aria-label={`${openAlerts} open`}>{openAlerts > 99 ? '99+' : openAlerts}</span> : null}
+              </NavLink>
+            )}
             {user.role === 'OWNER' && <NavLink to="/settings" className={navClass}>Settings</NavLink>}
           </nav>
 

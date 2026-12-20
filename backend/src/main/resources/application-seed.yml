@@ -8,3 +8,7 @@ app:
     password: ${SEED_PASSWORD:Demo@12345}   # demo logins only; local/dev data
   scheduling:
     enabled: false   # no background jobs while seeding
+spring:
+  kafka:
+    listener:
+      auto-startup: false   # the seeder only writes; events wait in the outbox for the API to publish

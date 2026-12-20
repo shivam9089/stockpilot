@@ -29,7 +29,12 @@ export function ProductsPage() {
     <section className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-semibold">Products</h1>
-        {editCatalog && <Button render={<Link to="/products/new" />}><Plus className="size-4" aria-hidden /> New product</Button>}
+        {editCatalog && (
+          <div className="flex gap-2">
+            <Button variant="outline" render={<Link to="/catalog/import" />}>Import CSV</Button>
+            <Button render={<Link to="/products/new" />}><Plus className="size-4" aria-hidden /> New product</Button>
+          </div>
+        )}
       </div>
 
       <div className="flex flex-wrap items-center gap-2">

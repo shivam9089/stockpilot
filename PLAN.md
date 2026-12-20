@@ -332,13 +332,13 @@ Store switcher in the header (assigned stores only). Selected store lives in the
 - [x] Web: PO list/create/detail with receive dialog (batch + expiry entry, split batches), transfer board by status, new transfer, transfer detail with dispatch/receive counts; timelines on orders too
 - **Done when:** stock flows supplier → warehouse → outlet → customer with a full audit trail. ✅ (checked in the browser: PO → MG Road, transfer → Koramangala with 1 short, sale took the transferred batch)
 
-### Week 6: Events & Batch Jobs
-- [ ] Kafka in docker-compose (KRaft, single node); outbox table + publisher (`SKIP LOCKED`); idempotent consumers
-- [ ] Alerts (low stock, near expiry, expired), deduped; email notifications
-- [ ] Spring Batch: CSV product import (skip + error report, restartable), expiry scan, reorder → draft POs, ledger reconcile; ShedLock
-- [ ] Tests: Testcontainers Kafka; batch job tests with `JobLauncherTestUtils`
-- [ ] Web: alerts page + header badge (polling), CSV import with progress + error download
-- **Done when:** selling below the reorder level raises an alert and the nightly job drafts the PO.
+### Week 6: Events & Batch Jobs ✅
+- [x] Kafka in docker-compose (KRaft, single node); outbox table + publisher (`SKIP LOCKED`, async batch send); idempotent consumers (`processed_events`)
+- [x] Alerts (low stock from `stock.changed`, near expiry, expired, ledger mismatch), deduped by a partial unique index, auto-resolved; email notifications (per low-stock alert, one expiry digest per store)
+- [x] Spring Batch: CSV product import (chunk 500, skip + error report, restartable), expiry scan, reorder → draft POs, ledger reconcile; ShedLock + one run per date
+- [x] Tests: Testcontainers Kafka; job tests through the API (Batch 6 runs asynchronously; tests poll the job repository)
+- [x] Web: alerts page + header badge (polling), owners can run nightly jobs now, CSV import with progress + error report download
+- **Done when:** selling below the reorder level raises an alert and the nightly job drafts the PO. ✅ (checked in the browser + Mailpit: sale → LOW_STOCK alert + emails → reorder job drafted the PO)
 
 ### Week 7: Reports, Performance, Observability
 - [ ] Dashboard + reports with SQL/DTO projections (window functions for trends, slow movers)

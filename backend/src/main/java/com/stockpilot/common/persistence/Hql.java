@@ -34,6 +34,11 @@ public final class Hql {
         return this;
     }
 
+    /** For native queries, where the caller binds parameters itself. */
+    public Map<String, Object> params() {
+        return params;
+    }
+
     public String clause() {
         return where.isEmpty() ? "" : " where " + String.join(" and ", where);
     }

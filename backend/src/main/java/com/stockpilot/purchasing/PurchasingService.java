@@ -102,6 +102,20 @@ public class PurchasingService {
         return detail(po);
     }
 
+    /**
+     * Drafted by the nightly reorder job: no signed-in user, so no access check. The job decides
+     * store, supplier and quantities; a person reviews and sends it.
+     */
+    @Transactional(propagation = org.springframework.transaction.annotation.Propagation.MANDATORY)
+    public PurchaseOrder createAuto(Store store, Supplier supplier, List<PoLineRequest> lines, String why) {
+        PurchaseOrder po = new PurchaseOrder(store, supplier, numbers.next(store, DocumentNumbers.Kind.PURCHASE_ORDER,
+                clock.today()), true);
+        po.replaceLines(buildLines(lines));
+        pos.save(po);
+        activity.record(DocType.PURCHASE_ORDER, po.getId(), "CREATED", why);
+        return po;
+    }
+
     /** Drafts only. Stale version → 409 CONCURRENT_UPDATE (someone else edited it first). */
     @Transactional
     public PoDetail update(long poId, UpdatePoRequest req) {

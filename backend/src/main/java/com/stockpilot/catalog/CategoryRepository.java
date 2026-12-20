@@ -8,6 +8,8 @@ public interface CategoryRepository extends JpaRepository<Category, Long> {
 
     boolean existsByNameIgnoreCase(String name);
 
+    java.util.Optional<Category> findByNameIgnoreCase(String name);
+
     List<Category> findAllByOrderByNameAsc();
 
     /** [categoryId, productCount] for active products. */
