@@ -10,16 +10,16 @@ class DatabaseUrlEnvironmentPostProcessorTests {
     @Test
     void convertsAProviderUrl() {
         var p = DatabaseUrlEnvironmentPostProcessor.toDataSource(
-                "postgresql://neondb_owner:s3cr%40t@ep-x-1.ap-southeast-1.aws.neon.tech/stockpilot?sslmode=require&channel_binding=require");
+                "postgresql://app:not%40secret@db.example.invalid/stockpilot?sslmode=require&channel_binding=require");
         assertThat(p).containsEntry("spring.datasource.url",
-                        "jdbc:postgresql://ep-x-1.ap-southeast-1.aws.neon.tech/stockpilot?sslmode=require")
-                .containsEntry("spring.datasource.username", "neondb_owner")
-                .containsEntry("spring.datasource.password", "s3cr@t");
+                        "jdbc:postgresql://db.example.invalid/stockpilot?sslmode=require")
+                .containsEntry("spring.datasource.username", "app")
+                .containsEntry("spring.datasource.password", "not@secret");
     }
 
     @Test
     void keepsThePort() {
-        var p = DatabaseUrlEnvironmentPostProcessor.toDataSource("postgres://u:p@localhost:5433/db");
+        var p = DatabaseUrlEnvironmentPostProcessor.toDataSource("postgres://localhost:5433/db");
         assertThat(p).containsEntry("spring.datasource.url", "jdbc:postgresql://localhost:5433/db");
     }
 
