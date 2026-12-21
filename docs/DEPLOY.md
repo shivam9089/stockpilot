@@ -15,9 +15,9 @@ one origin: no CORS, and the refresh cookie (`HttpOnly`, `SameSite=Lax`, `Secure
 ## 1. Database: Neon
 
 1. Create a project (region close to the API, e.g. AWS Singapore) and a database `stockpilot`.
-2. Copy the **direct** connection string, not the `-pooler` one. Flyway and server-side prepared statements
-   want a real session. Convert it to JDBC:
-   `jdbc:postgresql://ep-xxx.ap-southeast-1.aws.neon.tech/stockpilot?sslmode=require`, plus user and password.
+2. Copy the **direct** connection string (Connect → connection pooling off), not the `-pooler` one. Flyway and
+   server-side prepared statements want a real session. Use it as is for `DATABASE_URL`: the API converts
+   `postgresql://user:password@host/db?sslmode=require` to JDBC (`DatabaseUrlEnvironmentPostProcessor`).
 
 Flyway creates the schema on the API's first start.
 
@@ -29,7 +29,7 @@ It's only reachable inside Render, so the seeder (step 5) runs without the cache
 ## 3. API: Render
 
 1. Dashboard → **New → Blueprint** → pick this repository. Render reads `render.yaml`.
-2. Fill in the variables marked `sync: false`: `DB_URL`, `DB_USER`, `DB_PASSWORD`, `APP_WEB_URL`
+2. Fill in the variables marked `sync: false`: `DATABASE_URL`, `APP_WEB_URL`
    (the Vercel URL from step 4; set it afterwards if you don't know it yet), and SMTP if you want real emails.
    `JWT_SECRET` is generated.
 3. Deploy. The first build takes a few minutes. Check `https://<service>.onrender.com/actuator/health`.
@@ -49,7 +49,7 @@ over the internet. Fewer products and days keep it short:
 ```bash
 cd backend && ./mvnw -q package -DskipTests
 EVENTS_MODE=inline REPORT_CACHE_ENABLED=false \
-  DB_URL='jdbc:postgresql://…neon.tech/stockpilot?sslmode=require' DB_USER=… DB_PASSWORD=… \
+  DATABASE_URL='postgresql://…@…neon.tech/stockpilot?sslmode=require' \
   java -jar target/backend-*.jar --spring.profiles.active=seed --app.seed.reset=true \
   --app.seed.products=300 --app.seed.sales-days=30
 ```

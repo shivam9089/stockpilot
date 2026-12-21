@@ -11,12 +11,9 @@ services:
     healthCheckPath: /actuator/health/readiness
     autoDeploy: true
     envVars:
-      # Neon: the *direct* (non-pooled) host, e.g. jdbc:postgresql://ep-xxx.ap-southeast-1.aws.neon.tech/stockpilot?sslmode=require
-      - key: DB_URL
-        sync: false
-      - key: DB_USER
-        sync: false
-      - key: DB_PASSWORD
+      # Neon connection string as Neon shows it (direct host, not -pooler):
+      # postgresql://user:password@ep-xxx.ap-southeast-1.aws.neon.tech/stockpilot?sslmode=require
+      - key: DATABASE_URL
         sync: false
       - key: DB_POOL_SIZE
         value: "5"
