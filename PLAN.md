@@ -352,7 +352,7 @@ Store switcher in the header (assigned stores only). Selected store lives in the
 - [x] JaCoCo report in CI (94% lines), RBAC matrix test over every endpoint × role, Playwright E2E (register → catalog → PO receive → POS sale → report) as a CI job
 - [x] Multi-stage Dockerfile (layered jar, JRE, non-root, container-aware heap); virtual threads on
 - [x] Deploy config: `render.yaml` (API, `EVENTS_MODE=inline`), `frontend/vercel.json` (rewrite /api → Render), keep-alive workflow, `docs/DEPLOY.md`
-- [ ] Deploy: create Neon, Redis Cloud, Render, Vercel; seed demo data; put the link in the README
+- [x] Deployed: Neon (Singapore), Render API + Key Value, Vercel web (https://stockpilot-ten-pi.vercel.app); demo data seeded
 - [x] README: screenshots, architecture diagram, decisions, demo logins, "how overselling is prevented"
 - **Done when:** live demo link works and CI is green.
 

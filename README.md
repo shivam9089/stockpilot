@@ -6,7 +6,7 @@ no overselling under concurrent checkouts, transfers between stores, automatic r
 **Stack:** Java 25 · Spring Boot 4 · Hibernate 7 · PostgreSQL 18 · Flyway · Redis · Kafka · Spring Batch ·
 React 19 · TypeScript · Vite · TanStack Query · Tailwind · Testcontainers · Playwright · k6 · Prometheus/Grafana
 
-**Live demo:** _link added after the first deploy (see [docs/DEPLOY.md](docs/DEPLOY.md))_
+**Live demo:** https://stockpilot-ten-pi.vercel.app (API on Render's free plan: the first request after a quiet spell can take about a minute)
 
 | Demo login | Password | Can do |
 |---|---|---|
@@ -14,7 +14,7 @@ React 19 · TypeScript · Vite · TanStack Query · Tailwind · Testcontainers �
 | `manager@stockpilot.demo` | `Demo@12345` | catalog, purchasing, transfers, reports for their stores |
 | `cashier@stockpilot.demo` | `Demo@12345` | POS and stock lookups in their store |
 
-The demo is a pharmacy chain with 3 stores, ~900 products and 60 days of simulated sales.
+The demo is a pharmacy chain with 3 stores, 300 products and 30 days of simulated sales.
 
 | Dashboard | Point of sale |
 |---|---|
