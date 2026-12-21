@@ -119,7 +119,8 @@ app:
   concurrency:
     attempts: 3              # a transaction that loses an optimistic-lock race or a deadlock is re-run this many times
   events:
-    publish-interval: 1s     # OutboxPublisher: how often unpublished outbox rows are sent to Kafka
+    mode: ${EVENTS_MODE:kafka}   # kafka | inline (no broker: outbox rows go straight to the handlers, see InlineTransport)
+    publish-interval: 1s     # OutboxPublisher: how often unpublished outbox rows are delivered
     metrics-interval: 5s     # OutboxMetrics: how often pending/lag gauges are sampled
   reports:
     cache-enabled: ${REPORT_CACHE_ENABLED:true}

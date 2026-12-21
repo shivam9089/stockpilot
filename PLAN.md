@@ -349,10 +349,11 @@ Store switcher in the header (assigned stores only). Selected store lives in the
 - **Done when:** real numbers exist for the resume bullets. ✅ (see PERFORMANCE.md)
 
 ### Week 8: Testing, Deploy, Docs
-- [ ] Coverage gaps (JaCoCo report in CI), RBAC matrix tests, Playwright E2E (register → catalog → PO receive → POS sale → report)
-- [ ] Multi-stage Dockerfile (layered jar, non-root, JVM container flags); virtual threads on
-- [ ] Deploy: Neon Postgres, Redis Cloud, Aiven Kafka (or outbox-only mode with `app.events.mode=inline`), API on Render/Koyeb, web on Vercel; seed demo data; keep-alive ping
-- [ ] README: screenshots/GIF, architecture diagram, decisions, demo logins, "how I prevented overselling" section
+- [x] JaCoCo report in CI (94% lines), RBAC matrix test over every endpoint × role, Playwright E2E (register → catalog → PO receive → POS sale → report) as a CI job
+- [x] Multi-stage Dockerfile (layered jar, JRE, non-root, container-aware heap); virtual threads on
+- [x] Deploy config: `render.yaml` (API, `EVENTS_MODE=inline`), `frontend/vercel.json` (rewrite /api → Render), keep-alive workflow, `docs/DEPLOY.md`
+- [ ] Deploy: create Neon, Redis Cloud, Render, Vercel; seed demo data; put the link in the README
+- [x] README: screenshots, architecture diagram, decisions, demo logins, "how overselling is prevented"
 - **Done when:** live demo link works and CI is green.
 
 ---
@@ -374,7 +375,7 @@ Store switcher in the header (assigned stores only). Selected store lives in the
 ## 13. Resume Bullets (fill in real numbers after Weeks 7–8)
 
 - Built **StockPilot**, a multi-tenant inventory & POS platform for multi-store retailers (Java 25, Spring Boot, Hibernate, PostgreSQL, Kafka, React/TypeScript), deployed with CI/CD.
-- Guaranteed **zero overselling under concurrent checkouts** using optimistic locking with retries, FEFO batch allocation and idempotent checkout; verified with 100-thread Testcontainers tests and benchmarked against pessimistic locking (__ vs __ orders/sec).
+- Guaranteed **zero overselling under concurrent checkouts** with a conditional-update reservation, FEFO batch allocation and idempotent checkout; verified with 100-thread Testcontainers tests and benchmarked against optimistic and pessimistic locking (optimistic failed 68% of hot-item checkouts; conditional 483 vs 401 req/s).
 - Built reliable event-driven alerts with a **transactional outbox + Kafka** and nightly **Spring Batch** jobs (expiry scan, auto-reorder, CSV import of __k products in __ s).
 - Cut report queries from 40–92 ms to 1–8 ms on 370k orders with a partial index found via EXPLAIN ANALYZE, and dashboard p95 under load from 1.04 s to 58 ms (checkout p95 625 → 83 ms at 150 checkouts/s) with a Redis cache using stale-while-revalidate and a bulkhead; kept N+1 queries out with query-count assertions in CI.
 - Added a full audit trail with **Hibernate Envers** and an append-only stock ledger reconciled nightly.

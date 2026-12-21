@@ -1,0 +1,57 @@
+# Render blueprint for the API (Dashboard → New → Blueprint → this repo). See docs/DEPLOY.md.
+# Free plan: 512 MB, sleeps after 15 min idle (the keep-alive workflow pings it).
+services:
+  - type: web
+    name: stockpilot-api
+    runtime: docker
+    plan: free
+    region: singapore
+    rootDir: backend
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /actuator/health/readiness
+    autoDeploy: true
+    envVars:
+      # Neon: the *direct* (non-pooled) host, e.g. jdbc:postgresql://ep-xxx.ap-southeast-1.aws.neon.tech/stockpilot?sslmode=require
+      - key: DB_URL
+        sync: false
+      - key: DB_USER
+        sync: false
+      - key: DB_PASSWORD
+        sync: false
+      - key: DB_POOL_SIZE
+        value: "5"
+      # Redis Cloud: rediss://default:<password>@<host>:<port>
+      - key: REDIS_URL
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      # No broker on the free tier: outbox rows go straight to the handlers (InlineTransport)
+      - key: EVENTS_MODE
+        value: inline
+      - key: COOKIE_SECURE
+        value: "true"
+      # The web app's URL (links in invite / reset emails), e.g. https://stockpilot.vercel.app
+      - key: APP_WEB_URL
+        sync: false
+      # Metrics stay private: no /actuator/prometheus in production
+      - key: MANAGEMENT_ENDPOINTS
+        value: health,info
+      # Requests arrive through Vercel's rewrite and Render's proxy: take the client IP (login rate limits)
+      # from X-Forwarded-For, which Vercel overwrites with the real client address.
+      - key: SERVER_FORWARDHEADERSSTRATEGY
+        value: native
+      - key: SERVER_TOMCAT_REMOTEIP_INTERNALPROXIES
+        value: ".*"
+      - key: JAVA_TOOL_OPTIONS
+        value: "-XX:MaxRAMPercentage=60 -XX:+ExitOnOutOfMemoryError"
+      # Optional SMTP (e.g. Brevo or Resend). Without it, emails fail and are logged; the app still works.
+      - key: SMTP_HOST
+        sync: false
+      - key: SMTP_PORT
+        sync: false
+      - key: SMTP_USER
+        sync: false
+      - key: SMTP_PASSWORD
+        sync: false
+      - key: MAIL_FROM
+        sync: false
