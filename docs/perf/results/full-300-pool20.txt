@@ -1,0 +1,59 @@
+time="2026-12-20T20:06:16Z" level=warning msg="Insufficient VUs, reached 300 active VUs and cannot initialize more" executor=ramping-arrival-rate scenario=checkout
+
+
+  █ THRESHOLDS 
+
+    http_req_duration{scenario:checkout}
+    ✗ 'p(95)<300' p(95)=2.03s
+
+    http_req_duration{scenario:dashboard}
+    ✗ 'p(95)<100' p(95)=1.93s
+
+    http_req_duration{scenario:stock_list}
+    ✗ 'p(95)<200' p(95)=1.88s
+
+    http_req_failed{scenario:checkout}
+    ✓ 'rate<0.01' rate=0.00%
+
+
+  █ TOTAL RESULTS 
+
+    checks_total.......: 12931   204.407489/s
+    checks_succeeded...: 100.00% 12931 out of 12931
+    checks_failed......: 0.00%   0 out of 12931
+
+    ✓ logged in
+    ✓ stock added
+    ✓ stock 200
+    ✓ dashboard 200
+    ✓ sold
+
+    HTTP
+    http_req_duration..............: avg=1.06s    med=1.15s p(90)=1.8s  p(95)=2.01s p(99)=2.48s max=3.8s 
+      { expected_response:true }...: avg=1.06s    med=1.15s p(90)=1.8s  p(95)=2.01s p(99)=2.48s max=3.8s 
+      { scenario:checkout }........: avg=1.1s     med=1.17s p(90)=1.83s p(95)=2.03s p(99)=2.53s max=3.73s
+      { scenario:dashboard }.......: avg=904.52ms med=1.07s p(90)=1.67s p(95)=1.93s p(99)=2.29s max=3.07s
+      { scenario:stock_list }......: avg=888.95ms med=1.06s p(90)=1.68s p(95)=1.88s p(99)=2.26s max=3.8s 
+    http_req_failed................: 0.00%  0 out of 12934
+      { scenario:checkout }........: 0.00%  0 out of 10567
+    http_reqs......................: 12934  204.454912/s
+
+    EXECUTION
+    dropped_iterations.............: 3121   49.335378/s
+    iteration_duration.............: avg=1.06s    med=1.15s p(90)=1.8s  p(95)=2.01s p(99)=2.48s max=3.8s 
+    iterations.....................: 12929  204.375874/s
+    vus............................: 61     min=0          max=363
+    vus_max........................: 369    min=80         max=369
+
+    NETWORK
+    data_received..................: 38 MB  592 kB/s
+    data_sent......................: 6.4 MB 101 kB/s
+
+
+
+time="2026-12-20T20:06:52Z" level=error msg="thresholds on metrics 'http_req_duration{scenario:checkout}, http_req_duration{scenario:dashboard}, http_req_duration{scenario:stock_list}' have been crossed"
+stockpilot_reports_cache_total{application="stockpilot",result="hit"} 511.0
+stockpilot_reports_cache_total{application="stockpilot",result="miss"} 24.0
+stockpilot_reports_cache_total{application="stockpilot",result="stale"} 57.0
+stockpilot_tx_retries_total{application="stockpilot"} 0.0
+stockpilot_tx_retries_exhausted_total{application="stockpilot"} 0.0

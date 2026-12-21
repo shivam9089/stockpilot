@@ -1,0 +1,56 @@
+
+
+  █ THRESHOLDS 
+
+    http_req_duration{scenario:checkout}
+    ✓ 'p(95)<300' p(95)=83.27ms
+
+    http_req_duration{scenario:dashboard}
+    ✓ 'p(95)<100' p(95)=58.35ms
+
+    http_req_duration{scenario:stock_list}
+    ✓ 'p(95)<200' p(95)=30.99ms
+
+    http_req_failed{scenario:checkout}
+    ✓ 'rate<0.01' rate=0.00%
+
+
+  █ TOTAL RESULTS 
+
+    checks_total.......: 9302    150.939477/s
+    checks_succeeded...: 100.00% 9302 out of 9302
+    checks_failed......: 0.00%   0 out of 9302
+
+    ✓ logged in
+    ✓ stock added
+    ✓ stock 200
+    ✓ dashboard 200
+    ✓ sold
+
+    HTTP
+    http_req_duration..............: avg=24.98ms med=15.33ms p(90)=54.12ms p(95)=74.98ms p(99)=143.8ms  max=1.16s   
+      { expected_response:true }...: avg=24.98ms med=15.33ms p(90)=54.12ms p(95)=74.98ms p(99)=143.8ms  max=1.16s   
+      { scenario:checkout }........: avg=28.78ms med=19.27ms p(90)=60.21ms p(95)=83.27ms p(99)=147.71ms max=452.67ms
+      { scenario:dashboard }.......: avg=12.89ms med=4.81ms  p(90)=25.83ms p(95)=58.35ms p(99)=154.89ms max=187.05ms
+      { scenario:stock_list }......: avg=13.62ms med=9.56ms  p(90)=22.44ms p(95)=30.99ms p(99)=89.97ms  max=241.77ms
+    http_req_failed................: 0.00%  0 out of 9305
+      { scenario:checkout }........: 0.00%  0 out of 6899
+    http_reqs......................: 9305   150.988156/s
+
+    EXECUTION
+    iteration_duration.............: avg=25.09ms med=15.55ms p(90)=54.64ms p(95)=75.25ms p(99)=143.94ms max=453.28ms
+    iterations.....................: 9300   150.907024/s
+    vus............................: 5      min=0         max=22
+    vus_max........................: 80     min=80        max=80
+
+    NETWORK
+    data_received..................: 29 MB  477 kB/s
+    data_sent......................: 4.5 MB 73 kB/s
+
+
+
+stockpilot_reports_cache_total{application="stockpilot",result="hit"} 559.0
+stockpilot_reports_cache_total{application="stockpilot",result="miss"} 30.0
+stockpilot_reports_cache_total{application="stockpilot",result="stale"} 11.0
+stockpilot_tx_retries_total{application="stockpilot"} 0.0
+stockpilot_tx_retries_exhausted_total{application="stockpilot"} 0.0

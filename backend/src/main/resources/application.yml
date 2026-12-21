@@ -1,6 +1,9 @@
 spring:
   application:
     name: stockpilot
+  threads:
+    virtual:
+      enabled: true              # requests, @Async and @Scheduled run on virtual threads (JDK 25: no pinning on synchronized)
   datasource:
     url: ${DB_URL:jdbc:postgresql://localhost:5432/stockpilot}
     username: ${DB_USER:stockpilot}
@@ -17,11 +20,51 @@ spring:
         jdbc.batch_size: 50
         order_inserts: true
         order_updates: true
+        # Envers audit tables (created by Flyway, so names must match exactly)
+        envers:
+          audit_table_suffix: _aud
+          revision_field_name: rev
+          revision_type_field_name: revtype
+          store_data_at_delete: true
   flyway:
     locations: classpath:db/migration
   mvc:
     problemdetails:
       enabled: true
+  servlet:
+    multipart:
+      max-file-size: 10MB        # product CSV imports
+      max-request-size: 10MB
+  task:
+    execution:
+      mode: force                # keep Boot's applicationTaskExecutor although Batch defines its own executor
+  batch:
+    job:
+      enabled: false             # never run jobs at startup: they're triggered by NightlyJobs or the API
+    jdbc:
+      initialize-schema: never   # Flyway creates the BATCH_* tables (V6)
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    producer:
+      acks: all
+    consumer:
+      group-id: stockpilot
+      auto-offset-reset: earliest
+    listener:
+      missing-topics-fatal: false
+      concurrency: 3             # one consumer thread per partition; each key (aggregate) still stays in order
+  data:
+    redis:
+      url: ${REDIS_URL:redis://localhost:6379}
+      timeout: 500ms
+  mail:
+    host: ${SMTP_HOST:localhost}
+    port: ${SMTP_PORT:1025}
+    username: ${SMTP_USER:}
+    password: ${SMTP_PASSWORD:}
+    properties:
+      mail.smtp.connectiontimeout: 5000
+      mail.smtp.timeout: 5000
 
 server:
   port: ${PORT:8080}
@@ -31,13 +74,25 @@ management:
   endpoints:
     web:
       exposure:
-        include: health,info
+        # prometheus: scraped by the observability compose profile. Public like health for now;
+        # in production put it behind the platform's private network or a token (Week 8).
+        include: ${MANAGEMENT_ENDPOINTS:health,info,prometheus}
+  metrics:
+    tags:
+      application: stockpilot
+    distribution:
+      percentiles-histogram:
+        http.server.requests: true   # histogram buckets → p95/p99 latency in Grafana
   endpoint:
     health:
       probes:
         enabled: true
+  health:
+    mail:
+      enabled: false   # mail goes out after commit and failures are logged; an SMTP outage mustn't mark the API down
 
 springdoc:
+  default-produces-media-type: application/json
   api-docs:
     path: /api/openapi.json
   swagger-ui:
@@ -45,6 +100,43 @@ springdoc:
 
 app:
   version: ${APP_VERSION:0.1.0}
+  web-url: ${APP_WEB_URL:http://localhost:5173}
+  jwt:
+    # Dev-only default. Production MUST set JWT_SECRET (32+ chars, random).
+    secret: ${JWT_SECRET:dev-only-secret-change-me-0123456789abcdef}
+    issuer: stockpilot
+    access-ttl: 15m
+    refresh-ttl: 7d
+    refresh-grace: 10s     # two tabs refreshing with the same cookie within this window = race, not theft
+  cookie:
+    secure: ${COOKIE_SECURE:false}
+  rate-limit:
+    login-per-ip-per-minute: ${RATE_LIMIT_LOGIN_IP:5}
+    login-per-account-per-minute: ${RATE_LIMIT_LOGIN_ACCOUNT:10}
+    forgot-per-ip-per-minute: ${RATE_LIMIT_FORGOT_IP:5}
+  mail:
+    from: ${MAIL_FROM:StockPilot <no-reply@stockpilot.local>}
+  concurrency:
+    attempts: 3              # a transaction that loses an optimistic-lock race or a deadlock is re-run this many times
+  events:
+    mode: ${EVENTS_MODE:kafka}   # kafka | inline (no broker: outbox rows go straight to the handlers, see InlineTransport)
+    publish-interval: 1s     # OutboxPublisher: how often unpublished outbox rows are delivered
+    metrics-interval: 5s     # OutboxMetrics: how often pending/lag gauges are sampled
+  reports:
+    cache-enabled: ${REPORT_CACHE_ENABLED:true}
+    cache-ttl: 10m           # upper bound on staleness if stock.changed events stall; normally evicted ~1-3 s after a change
+    evict-interval: 2s       # dirty stores' reports are evicted together at most this often (see ReportCache)
+    max-concurrent: 3        # bulkhead: reports computed at once per instance (the pool is DB_POOL_SIZE)
+    queue-timeout: 10s       # waiting longer for a slot → 503 REPORTS_BUSY
+  jobs:
+    zone: Asia/Kolkata
+    expiry-cron: "0 0 2 * * *"
+    reorder-cron: "0 0 3 * * *"
+    reconcile-cron: "0 30 3 * * *"
+  sales:
+    reservation-mode: ${RESERVATION_MODE:CONDITIONAL}   # OPTIMISTIC | PESSIMISTIC | CONDITIONAL (docs/PERFORMANCE.md)
+    reservation-ttl: 15m     # held (RESERVED) bills release their stock after this
+    reservation-sweep: 60s
 
 logging:
   pattern:

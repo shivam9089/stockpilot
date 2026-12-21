@@ -1,0 +1,14 @@
+# Profile for the one-off demo data seeder. Not for production.
+server:
+  port: 0   # the app boots normally (security needs the web stack) on a random port, seeds, exits
+app:
+  seed:
+    enabled: true
+    products: 900
+    password: ${SEED_PASSWORD:Demo@12345}   # demo logins only; local/dev data
+  scheduling:
+    enabled: false   # no background jobs while seeding
+spring:
+  kafka:
+    listener:
+      auto-startup: false   # the seeder only writes; events wait in the outbox for the API to publish

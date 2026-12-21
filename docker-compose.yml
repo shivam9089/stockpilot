@@ -1,4 +1,5 @@
-# Local dev services. Kafka joins in Week 6.
+# Local dev services: Postgres, Redis, Mailpit, Kafka (single KRaft node, no ZooKeeper).
+# Metrics: docker compose --profile observability up -d → Prometheus :9090, Grafana http://localhost:3001
 services:
   postgres:
     image: postgres:18-alpine
@@ -26,6 +27,47 @@ services:
   mailpit:
     image: axllent/mailpit:latest
     ports: ["8025:8025", "1025:1025"]   # UI http://localhost:8025, SMTP :1025
+
+  kafka:
+    image: apache/kafka:4.4.0
+    ports: ["9092:9092"]
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://localhost:9092
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@localhost:9093
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/kafka/bin/kafka-broker-api-versions.sh --bootstrap-server localhost:9092 > /dev/null 2>&1"]
+      interval: 5s
+      timeout: 10s
+      retries: 20
+
+  prometheus:
+    image: prom/prometheus:v3.8.0
+    profiles: [observability]
+    ports: ["9090:9090"]
+    volumes: [./observability/prometheus.yml:/etc/prometheus/prometheus.yml:ro]
+    extra_hosts: ["host.docker.internal:host-gateway"]   # the API runs on the host
+
+  grafana:
+    image: grafana/grafana:12.3.0
+    profiles: [observability]
+    ports: ["3001:3000"]   # 3000 is often taken by other dev servers
+    environment:
+      GF_AUTH_ANONYMOUS_ENABLED: "true"        # local only: no login, read-only viewer
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/grafana/dashboards/stockpilot.json
+    volumes:
+      - ./observability/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./observability/grafana/dashboards:/var/lib/grafana/dashboards:ro
+    depends_on: [prometheus]
 
 volumes:
   pgdata:

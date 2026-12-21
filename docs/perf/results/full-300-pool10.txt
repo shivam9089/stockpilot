@@ -1,0 +1,58 @@
+
+
+  █ THRESHOLDS 
+
+    http_req_duration{scenario:checkout}
+    ✗ 'p(95)<300' p(95)=626.73ms
+
+    http_req_duration{scenario:dashboard}
+    ✗ 'p(95)<100' p(95)=626.69ms
+
+    http_req_duration{scenario:stock_list}
+    ✗ 'p(95)<200' p(95)=572.21ms
+
+    http_req_failed{scenario:checkout}
+    ✓ 'rate<0.01' rate=0.00%
+
+
+  █ TOTAL RESULTS 
+
+    checks_total.......: 15910   257.955764/s
+    checks_succeeded...: 100.00% 15910 out of 15910
+    checks_failed......: 0.00%   0 out of 15910
+
+    ✓ logged in
+    ✓ stock added
+    ✓ stock 200
+    ✓ dashboard 200
+    ✓ sold
+
+    HTTP
+    http_req_duration..............: avg=190.83ms med=117.57ms p(90)=459.23ms p(95)=619.59ms p(99)=1.02s    max=2.46s
+      { expected_response:true }...: avg=190.83ms med=117.57ms p(90)=459.23ms p(95)=619.59ms p(99)=1.02s    max=2.46s
+      { scenario:checkout }........: avg=196.63ms med=125.03ms p(90)=462.19ms p(95)=626.73ms p(99)=1.02s    max=2.46s
+      { scenario:dashboard }.......: avg=172.58ms med=72.37ms  p(90)=469.76ms p(95)=626.69ms p(99)=1.01s    max=2.41s
+      { scenario:stock_list }......: avg=153.26ms med=61.14ms  p(90)=430.42ms p(95)=572.21ms p(99)=914.37ms max=1.86s
+    http_req_failed................: 0.00%  0 out of 15913
+      { scenario:checkout }........: 0.00%  0 out of 13509
+    http_reqs......................: 15913  258.004405/s
+
+    EXECUTION
+    dropped_iterations.............: 142    2.302308/s
+    iteration_duration.............: avg=191.05ms med=117.79ms p(90)=459.26ms p(95)=619.63ms p(99)=1.02s    max=2.46s
+    iterations.....................: 15908  257.923337/s
+    vus............................: 91     min=0          max=209
+    vus_max........................: 218    min=80         max=218
+
+    NETWORK
+    data_received..................: 44 MB  719 kB/s
+    data_sent......................: 7.9 MB 128 kB/s
+
+
+
+time="2026-12-20T20:05:26Z" level=error msg="thresholds on metrics 'http_req_duration{scenario:checkout}, http_req_duration{scenario:dashboard}, http_req_duration{scenario:stock_list}' have been crossed"
+stockpilot_reports_cache_total{application="stockpilot",result="hit"} 519.0
+stockpilot_reports_cache_total{application="stockpilot",result="miss"} 29.0
+stockpilot_reports_cache_total{application="stockpilot",result="stale"} 52.0
+stockpilot_tx_retries_total{application="stockpilot"} 0.0
+stockpilot_tx_retries_exhausted_total{application="stockpilot"} 0.0

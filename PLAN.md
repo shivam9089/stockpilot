@@ -45,7 +45,7 @@ Small retailers with 2–10 outlets (pharmacies, kirana chains, hardware stores)
 | Multi-tenancy   | **Hibernate `@TenantId`** (discriminator column)              | Tenant isolation enforced by the ORM, not by memory        |
 | Mapping         | **MapStruct**                                                 | Entity ↔ DTO without boilerplate                           |
 | Audit           | **Hibernate Envers** + Spring Data auditing                   | Who changed what, when                                     |
-| Cache / limits  | **Redis** (Spring Cache, Bucket4j rate limiting)              | Report caching, login limits                               |
+| Cache / limits  | **Redis** (Spring Cache; rate limiting = Redis Lua fixed window) | Report caching, login limits                            |
 | Events          | **Kafka** + **transactional outbox**                          | Reliable events without dual writes                        |
 | Batch           | **Spring Batch**                                              | CSV import, nightly expiry/reorder jobs                    |
 | Scheduling      | `@Scheduled` + **ShedLock**                                   | One run per cluster                                        |
@@ -143,7 +143,7 @@ All tenant tables carry `org_id` (Hibernate `@TenantId`), `created_at`, `updated
 | --- | --- | --- |
 | `organizations` | name, gstin, timezone, settings JSONB | tenant root |
 | `stores` | org_id, code, name, type (`OUTLET`/`WAREHOUSE`), address, gstin | unique (org_id, code) |
-| `users` | org_id, email citext, password_hash, name, role, active | unique (org_id, email) |
+| `users` | org_id, email citext, password_hash, name, role, active | email unique **platform-wide** (one login = one org) |
 | `user_stores` | user_id, store_id | which stores a manager/cashier can touch |
 | `refresh_tokens` | user_id, token_hash, family_id, expires_at, revoked_at | rotation + reuse detection |
 | `invites` | org_id, email, role, store_ids, token_hash, expires_at | |
@@ -294,64 +294,66 @@ Store switcher in the header (assigned stores only). Selected store lives in the
 - [x] GitHub Actions CI (backend `mvnw verify`, frontend lint + build)
 - **Done when:** `docker compose up` + API + `pnpm dev` show "Connected" on the home page; tests green.
 
-### Week 2: Auth, Multi-Tenancy, RBAC
-- [ ] Flyway: organizations, stores, users, user_stores, refresh_tokens, invites
-- [ ] `@TenantId` on tenant entities + `CurrentTenantIdentifierResolver` from the JWT; test that org A can't read org B
-- [ ] Spring Security: stateless chain, BCrypt, JWT (access 15m, in memory on the client) + refresh (7d, httpOnly cookie, rotated, reuse detection)
-- [ ] Register (org + owner + first store), login, refresh, logout, me, invites (email via Mailpit), forgot/reset password
-- [ ] `@PreAuthorize` + `StoreAccessService`; login rate limit (Bucket4j + Redis)
-- [ ] Spring Data auditing (`createdBy`, timestamps)
-- [ ] Web: shadcn/ui, auth pages, Zustand session, axios refresh interceptor, protected + role routes, store switcher; generate API types with openapi-typescript
-- **Done when:** register → invite a cashier → cashier logs in and sees only their store.
+### Week 2: Auth, Multi-Tenancy, RBAC ✅
+- [x] Flyway V2: organizations, stores, users, user_stores, refresh_tokens, password_reset_tokens, invites, invite_stores
+- [x] `@TenantId` on tenant entities + `CurrentTenantIdentifierResolver` from the JWT (root mode for login/refresh/invites); tests prove org A can't read org B
+- [x] Spring Security: stateless chain, bcrypt, JWT (access 15m, in memory on the client) + refresh (7d, httpOnly cookie, rotated, reuse detection, 10s race grace)
+- [x] Register (org + owner + first store), login, refresh, logout, me, invites (email via Mailpit), forgot/reset password
+- [x] `@PreAuthorize` + `StoreAccessService`; login/forgot rate limits (Redis fixed window, in-memory fallback)
+- [x] Spring Data auditing (`created_by`/`updated_by`), Hibernate timestamps
+- [x] Web: shadcn/ui, auth pages, Zustand session, axios refresh interceptor (single flight), protected + role routes, store switcher, settings (stores, team + invites, organization); API types from openapi-typescript
+- **Done when:** register → invite a cashier → cashier logs in and sees only their store. ✅ (checked in the browser)
 
-### Week 3: Catalog & Inventory Core
-- [ ] Categories, suppliers, products, variants (MapStruct DTOs, unique SKU/barcode → `DUPLICATE_SKU`)
-- [ ] stock_levels, batches, stock_movements; adjustments (manager); opening stock
-- [ ] Search/filter with JPA **Specifications** + pageable; barcode lookup
-- [ ] Query-count assertions on list endpoints (fix N+1 with entity graphs / projections)
-- [ ] Envers on products, variants, stock levels; "history" endpoint
-- [ ] Seed command: demo org, 3 stores, 2k variants, batches with expiries
-- [ ] Web: products table, product detail (variants, stock across stores, history), inventory + ledger pages
-- **Done when:** a manager can build a catalog, enter opening stock and see the ledger.
+### Week 3: Catalog & Inventory Core ✅
+- [x] Categories (one level of nesting), suppliers, products, variants (MapStruct DTOs, unique SKU/barcode → `DUPLICATE_SKU`/`DUPLICATE_BARCODE`, price ≤ MRP)
+- [x] Optimistic locking on products/variants: PATCH carries `version`, stale → 409 `CONCURRENT_UPDATE`
+- [x] stock_levels, batches, append-only stock_movements (DB trigger); adjustments + opening stock; FEFO removals; `INSUFFICIENT_STOCK`
+- [x] Search/filter with JPA **Specifications** + whitelisted sorting; inventory list as HQL projections; barcode/SKU lookup with availability
+- [x] Query-count assertion on the product list (3 statements whatever the page size)
+- [x] Envers on products + variants (who/when in `revinfo`), field-level diff history endpoint. Stock history = the ledger.
+- [x] Seed profile: demo org, 3 stores, staff, 900 products / ~2k variants, batches with expiries (some expired, ~7% low)
+- [x] Web: products list/detail/new (variants editor, stock by store, history), inventory with low/expiring views, item page with batches + add/remove stock, ledger, suppliers & categories, dashboard tiles
+- **Done when:** a manager can build a catalog, enter opening stock and see the ledger. ✅ (checked in the browser)
 
-### Week 4: POS & Concurrency (the centrepiece)
-- [ ] Sales orders + lines + GST calculation (CGST/SGST vs IGST), discounts, rounding rules
-- [ ] Reserve → pay → commit with FEFO allocation; cancel/return puts stock back in the right batch
-- [ ] Optimistic locking + retry; pessimistic + conditional-update variants behind one interface for the benchmark
-- [ ] Idempotency-Key on checkout; reservation expiry job
-- [ ] **Concurrency integration tests** (100 threads, last-10-units, multi-line deadlock test)
-- [ ] Invoice PDF (OpenPDF)
-- [ ] Web: POS screen (barcode input, keyboard shortcuts, cart, payment, invoice print), orders list/detail, returns
-- **Done when:** concurrency tests prove zero oversell; a full counter sale prints an invoice.
+### Week 4: POS & Concurrency (the centrepiece) ✅
+- [x] Sales orders + lines + GST on tax-inclusive prices (CGST/SGST vs IGST by place of supply), line discounts, bill rounded to the rupee
+- [x] Reserve → pay → commit with FEFO allocation (expired batches never sold); cancel/return puts stock back in the right batch
+- [x] Optimistic (+ retry), pessimistic and conditional-update reservations behind one interface; benchmarked (`docs/PERFORMANCE.md`), conditional is the default
+- [x] Idempotency-Key on checkout (replay / 422 on a different body); reservation expiry job (held bills, 15 min)
+- [x] **Concurrency integration tests** (100 threads for the last 10 units per strategy, opposite-order multi-line bills, holds vs sales, over HTTP)
+- [x] Invoice PDF (OpenPDF), gapless invoice numbers per store and financial year
+- [x] Web: POS screen (scan/search, keyboard shortcuts, persisted cart, split payment, change, hold, invoice print), orders list/detail, returns, cancel, take payment
+- **Done when:** concurrency tests prove zero oversell; a full counter sale prints an invoice. ✅ (checked in the browser)
 
-### Week 5: Purchasing & Transfers
-- [ ] POs with state machine, send (email PDF to supplier), partial goods receipts → batches + movements
-- [ ] Transfers state machine with dispatch/receive movements and variance handling
-- [ ] Envers on orders/POs/transfers; activity timeline per document
-- [ ] Web: PO create/receive (batch + expiry entry), transfer board by status
-- **Done when:** stock flows supplier → warehouse → outlet → customer with a full audit trail.
+### Week 5: Purchasing & Transfers ✅
+- [x] POs with state machine (draft → sent → part/fully received, cancel or close short), PDF emailed to the supplier, partial goods receipts (several batches per line) → batches + PURCHASE_RECEIPT movements; draft edits guarded by version
+- [x] Transfers state machine (requested → approved → in transit → received, reject/cancel) with FEFO dispatch (TRANSFER_OUT), receive into the same batch numbers/expiries (TRANSFER_IN) and per-line shortfall
+- [x] Activity timeline per document (sales orders, POs, transfers) in an append-only `document_activity` table instead of Envers on documents (Envers stays on the catalog): see PROGRESS.md
+- [x] Web: PO list/create/detail with receive dialog (batch + expiry entry, split batches), transfer board by status, new transfer, transfer detail with dispatch/receive counts; timelines on orders too
+- **Done when:** stock flows supplier → warehouse → outlet → customer with a full audit trail. ✅ (checked in the browser: PO → MG Road, transfer → Koramangala with 1 short, sale took the transferred batch)
 
-### Week 6: Events & Batch Jobs
-- [ ] Kafka in docker-compose (KRaft, single node); outbox table + publisher (`SKIP LOCKED`); idempotent consumers
-- [ ] Alerts (low stock, near expiry, expired), deduped; email notifications
-- [ ] Spring Batch: CSV product import (skip + error report, restartable), expiry scan, reorder → draft POs, ledger reconcile; ShedLock
-- [ ] Tests: Testcontainers Kafka; batch job tests with `JobLauncherTestUtils`
-- [ ] Web: alerts page + header badge (polling), CSV import with progress + error download
-- **Done when:** selling below the reorder level raises an alert and the nightly job drafts the PO.
+### Week 6: Events & Batch Jobs ✅
+- [x] Kafka in docker-compose (KRaft, single node); outbox table + publisher (`SKIP LOCKED`, async batch send); idempotent consumers (`processed_events`)
+- [x] Alerts (low stock from `stock.changed`, near expiry, expired, ledger mismatch), deduped by a partial unique index, auto-resolved; email notifications (per low-stock alert, one expiry digest per store)
+- [x] Spring Batch: CSV product import (chunk 500, skip + error report, restartable), expiry scan, reorder → draft POs, ledger reconcile; ShedLock + one run per date
+- [x] Tests: Testcontainers Kafka; job tests through the API (Batch 6 runs asynchronously; tests poll the job repository)
+- [x] Web: alerts page + header badge (polling), owners can run nightly jobs now, CSV import with progress + error report download
+- **Done when:** selling below the reorder level raises an alert and the nightly job drafts the PO. ✅ (checked in the browser + Mailpit: sale → LOW_STOCK alert + emails → reorder job drafted the PO)
 
-### Week 7: Reports, Performance, Observability
-- [ ] Dashboard + reports with SQL/DTO projections (window functions for trends, slow movers)
-- [ ] Redis cache for reports, evicted on stock/sales events; `X-Cache` header
-- [ ] Indexes from `EXPLAIN ANALYZE`; load test (k6 or Gatling) on checkout + stock list; locking strategy benchmark → `docs/PERFORMANCE.md` with before/after numbers
-- [ ] Micrometer custom metrics (orders/min, oversell-retries, outbox lag) → Prometheus + Grafana dashboard (compose profile)
-- [ ] Web: dashboard charts (Recharts), reports with CSV export, dark mode
-- **Done when:** real numbers exist for the resume bullets.
+### Week 7: Reports, Performance, Observability ✅
+- [x] Reports as SQL → DTO projections with window functions: dashboard KPIs, sales trend (7-day moving average), best sellers (rank, share, ABC), slow movers / dead stock (days of cover), stock value by category, store comparison (owners); seed now simulates 60 days of sales
+- [x] Redis report cache with `X-Cache: HIT|MISS|STALE`: batched generation eviction from `stock.changed`, stale-while-revalidate, bulkhead (3 concurrent reports)
+- [x] Partial index from `EXPLAIN ANALYZE` on 370k orders (V7); k6 load test (checkout + stock list + dashboard) on a restored snapshot per run; pool size measured → `docs/PERFORMANCE.md`
+- [x] Micrometer metrics (sales/min, sale value, retries, API errors by code, outbox pending/lag, report cache, report compute time) → Prometheus + provisioned Grafana dashboard (`--profile observability`)
+- [x] Web: dashboard sales chart + KPIs + best sellers (Recharts, lazy-loaded), reports page with CSV export, dark mode (light/dark/system), header nav on one row
+- **Done when:** real numbers exist for the resume bullets. ✅ (see PERFORMANCE.md)
 
 ### Week 8: Testing, Deploy, Docs
-- [ ] Coverage gaps (JaCoCo report in CI), RBAC matrix tests, Playwright E2E (register → catalog → PO receive → POS sale → report)
-- [ ] Multi-stage Dockerfile (layered jar, non-root, JVM container flags); virtual threads on
-- [ ] Deploy: Neon Postgres, Redis Cloud, Aiven Kafka (or outbox-only mode with `app.events.mode=inline`), API on Render/Koyeb, web on Vercel; seed demo data; keep-alive ping
-- [ ] README: screenshots/GIF, architecture diagram, decisions, demo logins, "how I prevented overselling" section
+- [x] JaCoCo report in CI (94% lines), RBAC matrix test over every endpoint × role, Playwright E2E (register → catalog → PO receive → POS sale → report) as a CI job
+- [x] Multi-stage Dockerfile (layered jar, JRE, non-root, container-aware heap); virtual threads on
+- [x] Deploy config: `render.yaml` (API, `EVENTS_MODE=inline`), `frontend/vercel.json` (rewrite /api → Render), keep-alive workflow, `docs/DEPLOY.md`
+- [x] Deployed: Neon (Singapore), Render API + Key Value, Vercel web (https://stockpilot-ten-pi.vercel.app); demo data seeded
+- [x] README: screenshots, architecture diagram, decisions, demo logins, "how overselling is prevented"
 - **Done when:** live demo link works and CI is green.
 
 ---
@@ -373,9 +375,9 @@ Store switcher in the header (assigned stores only). Selected store lives in the
 ## 13. Resume Bullets (fill in real numbers after Weeks 7–8)
 
 - Built **StockPilot**, a multi-tenant inventory & POS platform for multi-store retailers (Java 25, Spring Boot, Hibernate, PostgreSQL, Kafka, React/TypeScript), deployed with CI/CD.
-- Guaranteed **zero overselling under concurrent checkouts** using optimistic locking with retries, FEFO batch allocation and idempotent checkout; verified with 100-thread Testcontainers tests and benchmarked against pessimistic locking (__ vs __ orders/sec).
+- Guaranteed **zero overselling under concurrent checkouts** with a conditional-update reservation, FEFO batch allocation and idempotent checkout; verified with 100-thread Testcontainers tests and benchmarked against optimistic and pessimistic locking (optimistic failed 68% of hot-item checkouts; conditional 483 vs 401 req/s).
 - Built reliable event-driven alerts with a **transactional outbox + Kafka** and nightly **Spring Batch** jobs (expiry scan, auto-reorder, CSV import of __k products in __ s).
-- Cut report latency from __ ms to __ ms with DTO projections, indexes and Redis caching; kept N+1 queries out with query-count assertions in CI.
+- Cut report queries from 40–92 ms to 1–8 ms on 370k orders with a partial index found via EXPLAIN ANALYZE, and dashboard p95 under load from 1.04 s to 58 ms (checkout p95 625 → 83 ms at 150 checkouts/s) with a Redis cache using stale-while-revalidate and a bulkhead; kept N+1 queries out with query-count assertions in CI.
 - Added a full audit trail with **Hibernate Envers** and an append-only stock ledger reconciled nightly.
 
 ---

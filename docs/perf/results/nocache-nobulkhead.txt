@@ -1,0 +1,58 @@
+
+
+  █ THRESHOLDS 
+
+    http_req_duration{scenario:checkout}
+    ✗ 'p(95)<300' p(95)=354.18ms
+
+    http_req_duration{scenario:dashboard}
+    ✗ 'p(95)<100' p(95)=569.65ms
+
+    http_req_duration{scenario:stock_list}
+    ✗ 'p(95)<200' p(95)=261ms
+
+    http_req_failed{scenario:checkout}
+    ✓ 'rate<0.01' rate=0.00%
+
+
+  █ TOTAL RESULTS 
+
+    checks_total.......: 9278    150.851204/s
+    checks_succeeded...: 100.00% 9278 out of 9278
+    checks_failed......: 0.00%   0 out of 9278
+
+    ✓ logged in
+    ✓ stock added
+    ✓ stock 200
+    ✓ dashboard 200
+    ✓ sold
+
+    HTTP
+    http_req_duration..............: avg=63.01ms  med=16.61ms p(90)=180.83ms p(95)=354.17ms p(99)=686.08ms max=1.46s
+      { expected_response:true }...: avg=63.01ms  med=16.61ms p(90)=180.83ms p(95)=354.17ms p(99)=686.08ms max=1.46s
+      { scenario:checkout }........: avg=62.63ms  med=18.54ms p(90)=187.69ms p(95)=354.18ms p(99)=657.01ms max=1.21s
+      { scenario:dashboard }.......: avg=133.23ms med=61.04ms p(90)=316.3ms  p(95)=569.65ms p(99)=1s       max=1.46s
+      { scenario:stock_list }......: avg=40.59ms  med=7.6ms   p(90)=85.55ms  p(95)=261ms    p(99)=562.7ms  max=1.27s
+    http_req_failed................: 0.00%  0 out of 9281
+      { scenario:checkout }........: 0.00%  0 out of 6876
+    http_reqs......................: 9281   150.899981/s
+
+    EXECUTION
+    dropped_iterations.............: 24     0.390217/s
+    iteration_duration.............: avg=63.15ms  med=16.83ms p(90)=180.72ms p(95)=352.75ms p(99)=685.26ms max=1.46s
+    iterations.....................: 9276   150.818686/s
+    vus............................: 51     min=0         max=96 
+    vus_max........................: 104    min=80        max=104
+
+    NETWORK
+    data_received..................: 29 MB  475 kB/s
+    data_sent......................: 4.5 MB 73 kB/s
+
+
+
+time="2026-12-20T20:02:42Z" level=error msg="thresholds on metrics 'http_req_duration{scenario:checkout}, http_req_duration{scenario:dashboard}, http_req_duration{scenario:stock_list}' have been crossed"
+stockpilot_reports_cache_total{application="stockpilot",result="hit"} 0.0
+stockpilot_reports_cache_total{application="stockpilot",result="miss"} 600.0
+stockpilot_reports_cache_total{application="stockpilot",result="stale"} 0.0
+stockpilot_tx_retries_total{application="stockpilot"} 0.0
+stockpilot_tx_retries_exhausted_total{application="stockpilot"} 0.0
