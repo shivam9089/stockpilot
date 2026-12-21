@@ -1,7 +1,7 @@
 name: Keep demo awake
 
 # Render's free plan sleeps after 15 idle minutes; a cold start takes about a minute.
-# Set the repository variable API_HEALTH_URL (e.g. https://stockpilot-api.onrender.com/actuator/health) to enable.
+# Set the repository variable API_HEALTH_URL (e.g. https://stockpilot-api-unft.onrender.com/actuator/health) to enable.
 on:
   schedule:
     - cron: '*/10 * * * *'
