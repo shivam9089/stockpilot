@@ -57,6 +57,6 @@ export const TRANSFER_LABEL: Record<TransferStatus, string> = {
 }
 
 export const TRANSFER_TONE: Record<TransferStatus, string> = {
-  REQUESTED: 'bg-amber-100 text-amber-900', APPROVED: 'bg-sky-100 text-sky-900', IN_TRANSIT: 'bg-violet-100 text-violet-900',
-  RECEIVED: 'bg-emerald-100 text-emerald-900', REJECTED: 'bg-red-100 text-red-900', CANCELLED: 'bg-muted text-muted-foreground',
+  REQUESTED: 'bg-amber-100 dark:bg-amber-950/60 text-amber-900 dark:text-amber-200', APPROVED: 'bg-sky-100 dark:bg-sky-950/60 text-sky-900 dark:text-sky-200', IN_TRANSIT: 'bg-violet-100 dark:bg-violet-950/60 text-violet-900 dark:text-violet-200',
+  RECEIVED: 'bg-emerald-100 dark:bg-emerald-950/60 text-emerald-900 dark:text-emerald-200', REJECTED: 'bg-red-100 dark:bg-red-950/60 text-red-900 dark:text-red-200', CANCELLED: 'bg-muted text-muted-foreground',
 }

@@ -58,7 +58,7 @@ function TransferCard({ t, storeId }: { t: TransferRow; storeId: number }) {
       <Link to={`/transfers/${t.id}`} className="block rounded-lg border bg-background p-3 text-sm shadow-xs hover:border-foreground/30">
         <div className="flex items-center justify-between gap-2">
           <span className="font-medium">{t.number}</span>
-          <Badge className={incoming ? 'bg-emerald-50 text-emerald-800' : 'bg-orange-50 text-orange-800'}>{incoming ? 'Incoming' : 'Outgoing'}</Badge>
+          <Badge className={incoming ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300' : 'bg-orange-50 dark:bg-orange-950/40 text-orange-800 dark:text-orange-300'}>{incoming ? 'Incoming' : 'Outgoing'}</Badge>
         </div>
         <div className="mt-1 flex items-center gap-1 text-muted-foreground">{t.from.code} <ArrowRight className="size-3" aria-label="to" /> {t.to.code}</div>
         <div className="mt-1 text-xs text-muted-foreground">

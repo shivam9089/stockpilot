@@ -37,7 +37,7 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, AUTH + "register", AUTH + "login", AUTH + "refresh",
                                 AUTH + "logout", AUTH + "forgot-password", AUTH + "reset-password",
                                 AUTH + "invites/preview", AUTH + "invites/accept").permitAll()
-                        .requestMatchers(HttpMethod.GET, "/api/v1/meta", "/actuator/health", "/actuator/health/**",
+                        .requestMatchers(HttpMethod.GET, "/api/v1/meta", "/actuator/health", "/actuator/health/**", "/actuator/prometheus",
                                 "/api/docs", "/api/docs/**", "/api/openapi.json", "/api/openapi.json/**",
                                 "/swagger-ui/**").permitAll()
                         .requestMatchers("/error").permitAll()

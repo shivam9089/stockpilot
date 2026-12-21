@@ -340,13 +340,13 @@ Store switcher in the header (assigned stores only). Selected store lives in the
 - [x] Web: alerts page + header badge (polling), owners can run nightly jobs now, CSV import with progress + error report download
 - **Done when:** selling below the reorder level raises an alert and the nightly job drafts the PO. ✅ (checked in the browser + Mailpit: sale → LOW_STOCK alert + emails → reorder job drafted the PO)
 
-### Week 7: Reports, Performance, Observability
-- [ ] Dashboard + reports with SQL/DTO projections (window functions for trends, slow movers)
-- [ ] Redis cache for reports, evicted on stock/sales events; `X-Cache` header
-- [ ] Indexes from `EXPLAIN ANALYZE`; load test (k6 or Gatling) on checkout + stock list; locking strategy benchmark → `docs/PERFORMANCE.md` with before/after numbers
-- [ ] Micrometer custom metrics (orders/min, oversell-retries, outbox lag) → Prometheus + Grafana dashboard (compose profile)
-- [ ] Web: dashboard charts (Recharts), reports with CSV export, dark mode
-- **Done when:** real numbers exist for the resume bullets.
+### Week 7: Reports, Performance, Observability ✅
+- [x] Reports as SQL → DTO projections with window functions: dashboard KPIs, sales trend (7-day moving average), best sellers (rank, share, ABC), slow movers / dead stock (days of cover), stock value by category, store comparison (owners); seed now simulates 60 days of sales
+- [x] Redis report cache with `X-Cache: HIT|MISS|STALE`: batched generation eviction from `stock.changed`, stale-while-revalidate, bulkhead (3 concurrent reports)
+- [x] Partial index from `EXPLAIN ANALYZE` on 370k orders (V7); k6 load test (checkout + stock list + dashboard) on a restored snapshot per run; pool size measured → `docs/PERFORMANCE.md`
+- [x] Micrometer metrics (sales/min, sale value, retries, API errors by code, outbox pending/lag, report cache, report compute time) → Prometheus + provisioned Grafana dashboard (`--profile observability`)
+- [x] Web: dashboard sales chart + KPIs + best sellers (Recharts, lazy-loaded), reports page with CSV export, dark mode (light/dark/system), header nav on one row
+- **Done when:** real numbers exist for the resume bullets. ✅ (see PERFORMANCE.md)
 
 ### Week 8: Testing, Deploy, Docs
 - [ ] Coverage gaps (JaCoCo report in CI), RBAC matrix tests, Playwright E2E (register → catalog → PO receive → POS sale → report)
@@ -376,7 +376,7 @@ Store switcher in the header (assigned stores only). Selected store lives in the
 - Built **StockPilot**, a multi-tenant inventory & POS platform for multi-store retailers (Java 25, Spring Boot, Hibernate, PostgreSQL, Kafka, React/TypeScript), deployed with CI/CD.
 - Guaranteed **zero overselling under concurrent checkouts** using optimistic locking with retries, FEFO batch allocation and idempotent checkout; verified with 100-thread Testcontainers tests and benchmarked against pessimistic locking (__ vs __ orders/sec).
 - Built reliable event-driven alerts with a **transactional outbox + Kafka** and nightly **Spring Batch** jobs (expiry scan, auto-reorder, CSV import of __k products in __ s).
-- Cut report latency from __ ms to __ ms with DTO projections, indexes and Redis caching; kept N+1 queries out with query-count assertions in CI.
+- Cut report queries from 40–92 ms to 1–8 ms on 370k orders with a partial index found via EXPLAIN ANALYZE, and dashboard p95 under load from 1.04 s to 58 ms (checkout p95 625 → 83 ms at 150 checkouts/s) with a Redis cache using stale-while-revalidate and a bulkhead; kept N+1 queries out with query-count assertions in CI.
 - Added a full audit trail with **Hibernate Envers** and an append-only stock ledger reconciled nightly.
 
 ---

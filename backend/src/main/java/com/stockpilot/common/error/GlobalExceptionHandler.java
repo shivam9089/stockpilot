@@ -1,11 +1,13 @@
 package com.stockpilot.common.error;
 
 import com.stockpilot.common.web.RequestIdFilter;
+import io.micrometer.core.instrument.MeterRegistry;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.slf4j.MDC;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.http.HttpHeaders;
@@ -29,8 +31,17 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
     private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);
 
+    private final ObjectProvider<MeterRegistry> meters;
+
+    /** Optional registry: MVC test slices have none. */
+    public GlobalExceptionHandler(ObjectProvider<MeterRegistry> meters) {
+        this.meters = meters;
+    }
+
     @ExceptionHandler(ApiException.class)
     ResponseEntity<ProblemDetail> handleApi(ApiException ex) {
+        // Codes are a fixed set, so this is safe as a tag: OUT_OF_STOCK, CONCURRENT_UPDATE, RATE_LIMITED...
+        meters.ifAvailable(m -> m.counter("stockpilot.api.errors", "code", ex.getCode()).increment());
         HttpHeaders headers = new HttpHeaders();
         ex.getHeaders().forEach(headers::add);
         ProblemDetail body = problem(ex.getStatus(), ex.getCode(), ex.getMessage());

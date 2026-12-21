@@ -71,7 +71,15 @@ management:
   endpoints:
     web:
       exposure:
-        include: health,info
+        # prometheus: scraped by the observability compose profile. Public like health for now;
+        # in production put it behind the platform's private network or a token (Week 8).
+        include: ${MANAGEMENT_ENDPOINTS:health,info,prometheus}
+  metrics:
+    tags:
+      application: stockpilot
+    distribution:
+      percentiles-histogram:
+        http.server.requests: true   # histogram buckets → p95/p99 latency in Grafana
   endpoint:
     health:
       probes:
@@ -109,6 +117,13 @@ app:
     attempts: 3              # a transaction that loses an optimistic-lock race or a deadlock is re-run this many times
   events:
     publish-interval: 1s     # OutboxPublisher: how often unpublished outbox rows are sent to Kafka
+    metrics-interval: 5s     # OutboxMetrics: how often pending/lag gauges are sampled
+  reports:
+    cache-enabled: ${REPORT_CACHE_ENABLED:true}
+    cache-ttl: 10m           # upper bound on staleness if stock.changed events stall; normally evicted ~1-3 s after a change
+    evict-interval: 2s       # dirty stores' reports are evicted together at most this often (see ReportCache)
+    max-concurrent: 3        # bulkhead: reports computed at once per instance (the pool is DB_POOL_SIZE)
+    queue-timeout: 10s       # waiting longer for a slot → 503 REPORTS_BUSY
   jobs:
     zone: Asia/Kolkata
     expiry-cron: "0 0 2 * * *"

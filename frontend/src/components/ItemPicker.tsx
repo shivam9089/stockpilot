@@ -58,7 +58,7 @@ export function ItemPicker({ storeId, onPick, placeholder = 'Add an item: type a
               onMouseDown={(e) => { e.preventDefault(); pick(r) }}>
               <span><span className="font-medium">{r.productName}</span> {r.variantName} <span className="text-xs text-muted-foreground">{r.sku}</span></span>
               <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
-                {r.onHand} on hand{r.lowStock && <span className="text-amber-700"> · low</span>} · cost {money(r.costPrice)}
+                {r.onHand} on hand{r.lowStock && <span className="text-amber-700 dark:text-amber-400"> · low</span>} · cost {money(r.costPrice)}
               </span>
             </li>
           ))}

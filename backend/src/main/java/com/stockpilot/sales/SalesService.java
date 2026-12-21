@@ -29,6 +29,9 @@ import com.stockpilot.sales.SalesDtos.PaymentRequest;
 import com.stockpilot.sales.SalesDtos.ReturnLineRequest;
 import com.stockpilot.sales.SalesDtos.ReturnRequest;
 import com.stockpilot.store.Store;
+import io.micrometer.core.instrument.Counter;
+import io.micrometer.core.instrument.DistributionSummary;
+import io.micrometer.core.instrument.MeterRegistry;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -81,11 +84,16 @@ public class SalesService {
     private final ConcurrencyRetry retry;
     private final TransactionTemplate tx;
     private final TransactionTemplate readTx;
+    private final Counter salesPaid;
+    private final DistributionSummary saleValue;
 
     public SalesService(StoreAccessService access, SalesOrderRepository orders, SalesReturnRepository returns,
             ProductVariantRepository variants, StockReservations reservations, InventoryService inventory,
             DocumentNumbers numbers, OrganizationRepository orgs, OrderViews views, ActivityLog activity, OrgClock clock,
-            ConcurrencyRetry retry, PlatformTransactionManager txManager) {
+            ConcurrencyRetry retry, PlatformTransactionManager txManager, MeterRegistry meters) {
+        this.salesPaid = meters.counter("stockpilot.sales.paid");
+        this.saleValue = DistributionSummary.builder("stockpilot.sales.value").baseUnit("inr")
+                .description("Grand total of paid bills").register(meters);
         this.access = access;
         this.orders = orders;
         this.returns = returns;
@@ -122,7 +130,7 @@ public class SalesService {
         Optional<Result> earlier = readTx.execute(s -> replay(storeId, idempotencyKey, hash));
         if (earlier.isPresent()) return earlier.get();
         try {
-            return retry.run(() -> tx.execute(s -> {
+            Result done = retry.run(() -> tx.execute(s -> {
                 Store store = sellingStore(storeId);
                 SalesOrder order = new SalesOrder(store, idempotencyKey, hash);
                 // Insert first: a concurrent duplicate now blocks on the unique index until we
@@ -134,6 +142,8 @@ public class SalesService {
                 log(order, "SOLD", "Counter sale, invoice " + order.getInvoiceNo() + ", " + order.getGrandTotal());
                 return new Result(views.detail(order), false);
             }));
+            paid(done.order());
+            return done;
         } catch (DataIntegrityViolationException e) {
             if (!String.valueOf(e.getMostSpecificCause().getMessage()).contains("uq_sales_orders_idempotency")) throw e;
             return readTx.execute(s -> replay(storeId, idempotencyKey, hash)).orElseThrow(() -> e);
@@ -179,13 +189,21 @@ public class SalesService {
     }
 
     public OrderDetail pay(long orderId, List<PaymentRequest> payments) {
-        return retry.run(() -> tx.execute(s -> {
+        OrderDetail done = retry.run(() -> tx.execute(s -> {
             SalesOrder order = lockForChange(orderId);
             if (order.getStatus() == OrderStatus.DRAFT) reserve(order, order.getStore(), reservations.defaultMode());
             pay(order, order.getStore(), payments);
             log(order, "PAID", "Invoice " + order.getInvoiceNo() + ", " + order.getGrandTotal());
             return views.detail(order);
         }));
+        paid(done);
+        return done;
+    }
+
+    /** Counted after commit, so retried or rolled-back attempts don't inflate orders/min. */
+    private void paid(OrderDetail order) {
+        salesPaid.increment();
+        saleValue.record(order.grandTotal().doubleValue());
     }
 
     /**

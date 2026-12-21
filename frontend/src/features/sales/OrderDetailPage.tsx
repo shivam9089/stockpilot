@@ -87,7 +87,7 @@ export function OrderDetailPage() {
                       {l.sku}{l.hsnCode && <> · HSN {l.hsnCode}</>}
                       {l.allocations.length > 0 && <> · batches {l.allocations.map((a) => `${a.batchNo}${a.expiryDate ? ` (exp ${day(a.expiryDate)})` : ''} × ${a.qty}`).join(', ')}</>}
                     </div>
-                    {l.qtyReturned > 0 && <div className="text-xs text-sky-700">{l.qtyReturned} returned · {money(l.refundedAmount)} refunded</div>}
+                    {l.qtyReturned > 0 && <div className="text-xs text-sky-700 dark:text-sky-400">{l.qtyReturned} returned · {money(l.refundedAmount)} refunded</div>}
                   </TableCell>
                   <TableCell className="text-right tabular-nums">{l.qty}</TableCell>
                   <TableCell className="text-right tabular-nums">{money(l.unitPrice)}</TableCell>

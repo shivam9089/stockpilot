@@ -92,7 +92,7 @@ export function ImportPage() {
         <Card>
           <CardHeader className="flex-row items-center justify-between">
             <CardTitle className="text-base">{current.fileName ?? 'Import'} · {when(current.createdAt)}</CardTitle>
-            <Badge className={current.status === 'COMPLETED' ? 'bg-emerald-100 text-emerald-900' : current.status === 'FAILED' ? 'bg-red-100 text-red-900' : 'bg-sky-100 text-sky-900'}>
+            <Badge className={current.status === 'COMPLETED' ? 'bg-emerald-100 dark:bg-emerald-950/60 text-emerald-900 dark:text-emerald-200' : current.status === 'FAILED' ? 'bg-red-100 dark:bg-red-950/60 text-red-900 dark:text-red-200' : 'bg-sky-100 dark:bg-sky-950/60 text-sky-900 dark:text-sky-200'}>
               {current.status.toLowerCase()}
             </Badge>
           </CardHeader>

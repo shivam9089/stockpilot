@@ -28,7 +28,7 @@ import org.springframework.test.web.servlet.client.RestTestClient;
         "app.rate-limit.forgot-per-ip-per-minute=10000",
         "app.jwt.refresh-grace=0s",
         "spring.jpa.properties.hibernate.generate_statistics=true", // for query-count assertions
-        "app.events.publish-interval=100ms",
+        "app.events.publish-interval=100ms", "app.reports.evict-interval=200ms",
         "app.jobs.expiry-cron=-", "app.jobs.reorder-cron=-", "app.jobs.reconcile-cron=-" // tests start jobs themselves
 })
 @AutoConfigureRestTestClient

@@ -5,3 +5,6 @@
 .vscode/
 *.iml
 node_modules/
+
+# Load-test API logs (the k6 summaries next to them are kept)
+docs/perf/results/*.api.log

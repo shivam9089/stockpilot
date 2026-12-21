@@ -88,7 +88,7 @@ export function PurchaseOrderDetailPage() {
                     <div className="text-xs text-muted-foreground">{l.sku}{l.tracksExpiry && ' · tracks expiry'}</div>
                   </TableCell>
                   <TableCell className="text-right tabular-nums">{l.qtyOrdered}</TableCell>
-                  <TableCell className={`text-right tabular-nums ${l.qtyReceived === l.qtyOrdered ? 'text-emerald-700' : ''}`}>{l.qtyReceived}</TableCell>
+                  <TableCell className={`text-right tabular-nums ${l.qtyReceived === l.qtyOrdered ? 'text-emerald-700 dark:text-emerald-400' : ''}`}>{l.qtyReceived}</TableCell>
                   <TableCell className="text-right tabular-nums">{money(l.unitCost)}</TableCell>
                   <TableCell className="text-right tabular-nums">{money(l.lineTotal)}</TableCell>
                 </TableRow>

@@ -56,6 +56,6 @@ export const ALERT_LABEL: Record<AlertType, string> = {
 }
 
 export const ALERT_TONE: Record<AlertType, string> = {
-  LOW_STOCK: 'bg-amber-100 text-amber-900', NEAR_EXPIRY: 'bg-orange-100 text-orange-900',
-  EXPIRED: 'bg-red-100 text-red-900', LEDGER_MISMATCH: 'bg-violet-100 text-violet-900',
+  LOW_STOCK: 'bg-amber-100 dark:bg-amber-950/60 text-amber-900 dark:text-amber-200', NEAR_EXPIRY: 'bg-orange-100 dark:bg-orange-950/60 text-orange-900 dark:text-orange-200',
+  EXPIRED: 'bg-red-100 dark:bg-red-950/60 text-red-900 dark:text-red-200', LEDGER_MISMATCH: 'bg-violet-100 dark:bg-violet-950/60 text-violet-900 dark:text-violet-200',
 }

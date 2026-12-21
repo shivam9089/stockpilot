@@ -18,6 +18,13 @@ import com.stockpilot.inventory.AdjustmentReason;
 import com.stockpilot.inventory.AdjustmentService;
 import com.stockpilot.inventory.InventoryDtos.AdjustmentLine;
 import com.stockpilot.inventory.InventoryDtos.AdjustmentRequest;
+import com.stockpilot.sales.PaymentMethod;
+import com.stockpilot.sales.SalesDtos.CheckoutRequest;
+import com.stockpilot.sales.SalesDtos.LineRequest;
+import com.stockpilot.sales.SalesDtos.PaymentRequest;
+import com.stockpilot.sales.SalesDtos.ReturnLineRequest;
+import com.stockpilot.sales.SalesDtos.ReturnRequest;
+import com.stockpilot.sales.SalesService;
 import com.stockpilot.store.Store;
 import com.stockpilot.store.StoreDtos.CreateStoreRequest;
 import com.stockpilot.store.StoreRepository;
@@ -57,7 +64,7 @@ public class DemoSeeder {
     public static final String MANAGER_EMAIL = "manager@stockpilot.demo";
     public static final String CASHIER_EMAIL = "cashier@stockpilot.demo";
 
-    public record Result(long orgId, int products, int variants, int movements, long millis) {}
+    public record Result(long orgId, int products, int variants, int movements, int orders, long millis) {}
 
     private static final Logger log = LoggerFactory.getLogger(DemoSeeder.class);
 
@@ -95,10 +102,11 @@ public class DemoSeeder {
     private final PasswordEncoder encoder;
     private final TenantTx tx;
     private final JdbcTemplate jdbc;
+    private final SalesService sales;
 
     public DemoSeeder(AuthService auth, StoreService storeService, StoreRepository stores, UserRepository users,
             CategoryService categories, SupplierService suppliers, ProductService products,
-            AdjustmentService adjustments, PasswordEncoder encoder, TenantTx tx, JdbcTemplate jdbc) {
+            AdjustmentService adjustments, PasswordEncoder encoder, TenantTx tx, JdbcTemplate jdbc, SalesService sales) {
         this.auth = auth;
         this.storeService = storeService;
         this.stores = stores;
@@ -110,10 +118,14 @@ public class DemoSeeder {
         this.encoder = encoder;
         this.tx = tx;
         this.jdbc = jdbc;
+        this.sales = sales;
     }
 
-    /** @return null if the demo org already exists and reset is false. */
-    public Result seed(int productCount, boolean reset, String password) {
+    /**
+     * @param salesDays days of sales history to simulate at the two outlets (0 = none)
+     * @return null if the demo org already exists and reset is false.
+     */
+    public Result seed(int productCount, int salesDays, boolean reset, String password) {
         long started = System.currentTimeMillis();
         Long existing = jdbc.query("select org_id from users where email = cast(? as citext)",
                 rs -> rs.next() ? rs.getLong(1) : null, OWNER_EMAIL);
@@ -222,14 +234,121 @@ public class DemoSeeder {
                     }
                 }
             }
-            Result r = new Result(orgId, productCount, allVariants.size(), movements, System.currentTimeMillis() - started);
-            log.info("Demo data ready: {} products, {} variants, {} ledger rows in {} ms. Sign in as {} / {} / {}",
-                    r.products(), r.variants(), r.movements(), r.millis(), OWNER_EMAIL, MANAGER_EMAIL, CASHIER_EMAIL);
+            int orders = 0;
+            if (salesDays > 0) {
+                Map<Long, VariantResponse> byId = new java.util.HashMap<>();
+                for (int i = 0; i < allVariants.size(); i++) byId.put(allVariants.get(i).id(), allVariants.get(i));
+                Map<Long, Boolean> tracked = new java.util.HashMap<>();
+                for (int i = 0; i < allVariants.size(); i++) tracked.put(allVariants.get(i).id(), tracks.get(i));
+                orders += simulateSales(orgId, main, 26, byId, tracked, salesDays, zone, today, new Random(7));
+                orders += simulateSales(orgId, kora, 17, byId, tracked, salesDays, zone, today, new Random(11));
+            }
+            Result r = new Result(orgId, productCount, allVariants.size(), movements, orders, System.currentTimeMillis() - started);
+            log.info("Demo data ready: {} products, {} variants, {} ledger rows, {} sales over {} days in {} ms. Sign in as {} / {} / {}",
+                    r.products(), r.variants(), r.movements(), r.orders(), salesDays, r.millis(), OWNER_EMAIL, MANAGER_EMAIL, CASHIER_EMAIL);
             return r;
         } finally {
             SecurityContextHolder.clearContext();
             TenantContext.clear();
         }
+    }
+
+    /**
+     * Counter sales over the last {@code days} days through the real checkout (so FEFO, GST,
+     * invoice numbers and the ledger are all genuine), then backdated: orders and payments get a
+     * time on their simulated day. Ledger movements and timeline entries are append-only, so they
+     * keep today's date; reports read orders, which is what they're for.
+     * Demand is long-tailed (Zipf-like): a few items sell daily, about a third never sell (dead stock
+     * for the slow-movers report). Popular items get a restock first so they don't all run out.
+     */
+    private int simulateSales(long orgId, long storeId, int ordersPerDay, Map<Long, VariantResponse> variants,
+            Map<Long, Boolean> tracked, int days, ZoneId zone, LocalDate today, Random rnd) {
+        List<Long> stocked = new ArrayList<>(jdbc.queryForList(
+                "select variant_id from stock_levels where org_id = ? and store_id = ? and on_hand > 0 order by variant_id",
+                Long.class, orgId, storeId));
+        java.util.Collections.shuffle(stocked, rnd);
+        int sellers = (int) (stocked.size() * 0.65);
+        double[] cumulative = new double[sellers];
+        double total = 0;
+        for (int i = 0; i < sellers; i++) cumulative[i] = total += 1 / Math.pow(i + 1, 1.05);
+
+        // Expected units per item ≈ orders × ~2.3 units × its share of demand; top up where that beats the stock.
+        double expectedUnits = days * ordersPerDay * 1.15 * 2.3;
+        List<AdjustmentLine> restock = new ArrayList<>();
+        for (int i = 0; i < sellers; i++) {
+            long id = stocked.get(i);
+            double share = (cumulative[i] - (i == 0 ? 0 : cumulative[i - 1])) / total;
+            int need = (int) Math.ceil(expectedUnits * share * 1.1);
+            Integer onHand = jdbc.queryForObject("select on_hand from stock_levels where store_id = ? and variant_id = ?",
+                    Integer.class, storeId, id);
+            VariantResponse v = variants.get(id);
+            if (onHand != null && need > onHand - v.reorderLevel()) {
+                boolean t = tracked.get(id);
+                restock.add(new AdjustmentLine(id, need - onHand + 2 * v.reorderLevel() + 10, null,
+                        t ? "R" + storeId + "-" + id : null, t ? today.plusDays(300 + rnd.nextInt(200)) : null, v.costPrice()));
+            }
+        }
+        for (int from = 0; from < restock.size(); from += 250) {
+            adjustments.create(storeId, new AdjustmentRequest(AdjustmentReason.OPENING_STOCK,
+                    "Restock of fast movers (demo data)", restock.subList(from, Math.min(restock.size(), from + 250))));
+        }
+
+        int sold = 0;
+        List<Object[]> backdate = new ArrayList<>();
+        for (int d = days - 1; d >= 0; d--) {
+            LocalDate day = today.minusDays(d);
+            boolean weekend = day.getDayOfWeek().getValue() >= 6;
+            double growth = 1 + 0.004 * (days - d); // business is slowly picking up
+            int count = (int) Math.round(ordersPerDay * growth * (weekend ? 1.3 : 1.0) * (0.8 + rnd.nextDouble() * 0.4));
+            List<java.time.Instant> times = new ArrayList<>();
+            for (int k = 0; k < count; k++) {
+                times.add(day.atTime(9, 0).plusSeconds(rnd.nextInt(12 * 3600)).atZone(zone).toInstant());
+            }
+            java.util.Collections.sort(times); // invoice numbers then follow the clock
+            for (java.time.Instant at : times) {
+                if (d == 0 && at.isAfter(java.time.Instant.now())) continue; // no sales in the future
+                int lines = 1;
+                while (lines < 5 && rnd.nextDouble() < 0.45) lines++;
+                Map<Long, Integer> picked = new java.util.LinkedHashMap<>();
+                for (int l = 0; l < lines; l++) {
+                    int idx = java.util.Arrays.binarySearch(cumulative, rnd.nextDouble() * total);
+                    idx = idx < 0 ? -idx - 1 : idx;
+                    double q = rnd.nextDouble();
+                    picked.putIfAbsent(stocked.get(Math.min(idx, sellers - 1)), q < 0.7 ? 1 : q < 0.9 ? 2 : 3);
+                }
+                BigDecimal amount = BigDecimal.ZERO;
+                List<LineRequest> req = new ArrayList<>();
+                for (var e : picked.entrySet()) {
+                    req.add(new LineRequest(e.getKey(), e.getValue(), null));
+                    amount = amount.add(variants.get(e.getKey()).sellPrice().multiply(BigDecimal.valueOf(e.getValue())));
+                }
+                // Cash, rounded up to the next ₹10 note: the change is worked out by checkout.
+                BigDecimal cash = amount.divide(BigDecimal.TEN, 0, RoundingMode.CEILING).multiply(BigDecimal.TEN);
+                try {
+                    var result = sales.checkout(storeId, java.util.UUID.randomUUID().toString(), new CheckoutRequest(null, req,
+                            List.of(new PaymentRequest(PaymentMethod.CASH, cash, null))));
+                    long orderId = result.order().id();
+                    backdate.add(new Object[] {java.sql.Timestamp.from(at), orderId});
+                    sold++;
+                    if (rnd.nextDouble() < 0.02) { // a customer brings one item back
+                        var line = result.order().lines().getFirst();
+                        sales.createReturn(orderId, new ReturnRequest(List.of(new ReturnLineRequest(line.id(), 1)),
+                                PaymentMethod.CASH, "Changed mind (demo data)"));
+                    }
+                } catch (RuntimeException outOfStock) {
+                    // an item ran out (or only expired batches are left): the customer leaves without it
+                }
+            }
+        }
+        tx.as(orgId, () -> {
+            jdbc.batchUpdate("update sales_orders set created_at = ?, updated_at = ?, reserved_at = ?, paid_at = ? where id = ?",
+                    backdate.stream()
+                    .map(r -> new Object[] {r[0], r[0], r[0], r[0], r[1]}).toList());
+            jdbc.batchUpdate("update payments set created_at = ? where order_id = ? and kind = 'PAYMENT'", backdate);
+            jdbc.batchUpdate("update sales_returns set created_at = ? where order_id = ?", backdate);
+            return null;
+        });
+        return sold;
     }
 
     private void addStaff(long orgId, String password, long main, long kora) {

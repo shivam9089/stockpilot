@@ -854,6 +854,91 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/stores/{storeId}/reports/top-products": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Best sellers by net sales, with rank, share of revenue and ABC class */
+        get: operations["topProducts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/stores/{storeId}/reports/stock-valuation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Stock on hand at cost and at selling price, by top-level category */
+        get: operations["stockValuation"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/stores/{storeId}/reports/slow-movers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Stock that would last at least minCoverDays at its recent sales rate, or didn't sell */
+        get: operations["slowMovers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/stores/{storeId}/reports/sales-trend": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Net sales, orders, units and gross profit per day, with a 7-day moving average */
+        get: operations["salesTrend"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/stores/{storeId}/reports/dashboard": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** KPIs, daily trend and top 5 items for the last `days` days (ending today) */
+        get: operations["dashboard"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/stores/{storeId}/movements": {
         parameters: {
             query?: never;
@@ -910,6 +995,23 @@ export interface paths {
             cookie?: never;
         };
         get: operations["directory"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/stores": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Owners: every store ranked by net sales, with growth against the previous period */
+        get: operations["storeComparison"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2018,6 +2120,107 @@ export interface components {
             /** Format: int64 */
             heldOrders: number;
         };
+        Range: {
+            /** Format: date */
+            from: string;
+            /** Format: date */
+            to: string;
+        };
+        TopProduct: {
+            /** Format: int32 */
+            rank: number;
+            /** Format: int64 */
+            variantId: number;
+            sku: string;
+            productName: string;
+            variantName: string;
+            /** Format: int64 */
+            units: number;
+            netSales: number;
+            grossProfit: number;
+            sharePct: number;
+            cumulativeSharePct: number;
+            abcClass: string;
+        };
+        TopProducts: {
+            range: components["schemas"]["Range"];
+            /** Format: int64 */
+            itemsSold: number;
+            items: components["schemas"]["TopProduct"][];
+        };
+        CategoryValue: {
+            /** Format: int64 */
+            categoryId: number | null;
+            category: string;
+            /** Format: int64 */
+            units: number;
+            costValue: number;
+            retailValue: number;
+            expiredCostValue: number;
+            sharePct: number;
+        };
+        StockValuation: {
+            totalCost: number;
+            totalRetail: number;
+            categories: components["schemas"]["CategoryValue"][];
+        };
+        SlowMover: {
+            /** Format: int64 */
+            variantId: number;
+            sku: string;
+            productName: string;
+            variantName: string;
+            /** Format: int32 */
+            onHand: number;
+            /** Format: int64 */
+            unitsSold: number;
+            daysOfCover: number | null;
+            stockValue: number;
+            /** Format: date-time */
+            lastSoldAt: string | null;
+        };
+        SlowMovers: {
+            /** Format: int32 */
+            windowDays: number;
+            /** Format: int32 */
+            minCoverDays: number;
+            totalValue: number;
+            items: components["schemas"]["SlowMover"][];
+        };
+        SalesTrend: {
+            range: components["schemas"]["Range"];
+            points: components["schemas"]["TrendPoint"][];
+        };
+        TrendPoint: {
+            /** Format: date */
+            day: string;
+            /** Format: int64 */
+            orders: number;
+            /** Format: int64 */
+            units: number;
+            netSales: number;
+            grossProfit: number;
+            netSales7dAvg: number;
+        };
+        Dashboard: {
+            range: components["schemas"]["Range"];
+            kpis: components["schemas"]["Kpis"];
+            trend: components["schemas"]["TrendPoint"][];
+            topProducts: components["schemas"]["TopProduct"][];
+        };
+        Kpis: {
+            netSales: number;
+            previousNetSales: number;
+            growthPct: number | null;
+            /** Format: int64 */
+            orders: number;
+            avgBasket: number;
+            grossProfit: number;
+            grossMarginPct: number | null;
+            todayNetSales: number;
+            /** Format: int64 */
+            todayOrders: number;
+        };
         PageResponsePoRow: {
             items: components["schemas"]["PoRow"][];
             /** Format: int32 */
@@ -2121,6 +2324,25 @@ export interface components {
             name: string;
             /** @enum {string} */
             type: "OUTLET" | "WAREHOUSE";
+        };
+        StoreComparison: {
+            range: components["schemas"]["Range"];
+            stores: components["schemas"]["StorePerformance"][];
+        };
+        StorePerformance: {
+            /** Format: int32 */
+            rank: number;
+            /** Format: int64 */
+            storeId: number;
+            code: string;
+            name: string;
+            /** Format: int64 */
+            orders: number;
+            netSales: number;
+            avgBasket: number;
+            sharePct: number;
+            previousNetSales: number;
+            growthPct: number | null;
         };
         PageResponseProductListItem: {
             items: components["schemas"]["ProductListItem"][];
@@ -3739,6 +3961,139 @@ export interface operations {
             };
         };
     };
+    topProducts: {
+        parameters: {
+            query?: {
+                from?: string;
+                to?: string;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                storeId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    /** @description HIT, MISS, or STALE (the previous result, while another request recomputes it) */
+                    "X-Cache"?: unknown;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TopProducts"];
+                };
+            };
+        };
+    };
+    stockValuation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                storeId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    /** @description HIT, MISS, or STALE (the previous result, while another request recomputes it) */
+                    "X-Cache"?: unknown;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StockValuation"];
+                };
+            };
+        };
+    };
+    slowMovers: {
+        parameters: {
+            query?: {
+                windowDays?: number;
+                minCoverDays?: number;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                storeId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    /** @description HIT, MISS, or STALE (the previous result, while another request recomputes it) */
+                    "X-Cache"?: unknown;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SlowMovers"];
+                };
+            };
+        };
+    };
+    salesTrend: {
+        parameters: {
+            query?: {
+                from?: string;
+                to?: string;
+            };
+            header?: never;
+            path: {
+                storeId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    /** @description HIT, MISS, or STALE (the previous result, while another request recomputes it) */
+                    "X-Cache"?: unknown;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SalesTrend"];
+                };
+            };
+        };
+    };
+    dashboard: {
+        parameters: {
+            query?: {
+                days?: number;
+            };
+            header?: never;
+            path: {
+                storeId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    /** @description HIT, MISS, or STALE (the previous result, while another request recomputes it) */
+                    "X-Cache"?: unknown;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Dashboard"];
+                };
+            };
+        };
+    };
     movements: {
         parameters: {
             query?: {
@@ -3833,6 +4188,31 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["StoreDirectoryEntry"][];
+                };
+            };
+        };
+    };
+    storeComparison: {
+        parameters: {
+            query?: {
+                from?: string;
+                to?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    /** @description HIT, MISS, or STALE (the previous result, while another request recomputes it) */
+                    "X-Cache"?: unknown;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoreComparison"];
                 };
             };
         };

@@ -1,4 +1,5 @@
 # Local dev services: Postgres, Redis, Mailpit, Kafka (single KRaft node, no ZooKeeper).
+# Metrics: docker compose --profile observability up -d → Prometheus :9090, Grafana http://localhost:3001
 services:
   postgres:
     image: postgres:18-alpine
@@ -47,6 +48,26 @@ services:
       interval: 5s
       timeout: 10s
       retries: 20
+
+  prometheus:
+    image: prom/prometheus:v3.8.0
+    profiles: [observability]
+    ports: ["9090:9090"]
+    volumes: [./observability/prometheus.yml:/etc/prometheus/prometheus.yml:ro]
+    extra_hosts: ["host.docker.internal:host-gateway"]   # the API runs on the host
+
+  grafana:
+    image: grafana/grafana:12.3.0
+    profiles: [observability]
+    ports: ["3001:3000"]   # 3000 is often taken by other dev servers
+    environment:
+      GF_AUTH_ANONYMOUS_ENABLED: "true"        # local only: no login, read-only viewer
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/grafana/dashboards/stockpilot.json
+    volumes:
+      - ./observability/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./observability/grafana/dashboards:/var/lib/grafana/dashboards:ro
+    depends_on: [prometheus]
 
 volumes:
   pgdata:

@@ -4,9 +4,9 @@ Read `PLAN.md` for the full plan. Update this file at the end of every session.
 
 ## Current status
 
-- **Phase:** Week 6 ✅ (events + batch jobs), done 2026-12-20. Weeks 1–5 ✅ 2026-12-20. Branches (stacked, none merged to `main` yet): `week-4-pos` → `week-5-purchasing` → `week-6-events`.
-- **Next step:** Week 7, reports, performance, observability (PLAN.md §11). Ideas noted while building: tidy the header nav (it wraps to two rows), datasource-proxy query counts on list endpoints, Prometheus metrics for outbox lag and job runs.
-- **Tests:** 96 backend (~35 s; needs Docker: Postgres, Redis, Kafka containers) (JUnit + Testcontainers Postgres/Redis), frontend typecheck/lint/build. Opt-in benchmark: `./mvnw test -Dtest=ReservationBenchmark -Dsurefire.excludedGroups= -Dgroups=benchmark`. Browser checks: Week 2 auth flow; Week 3 inventory/catalog; Week 4 POS scan/search → charge (change) → invoice PDF → order detail → partial return; Week 5 PO create → send → receive (batch/expiry) → transfer request → approve → dispatch → receive with shortfall → sale takes the transferred batch; Week 6 POS sale below reorder level → alert + badge + emails (Mailpit) → reorder job drafted the PO; CSV import page with skipped rows.
+- **Phase:** Week 7 ✅ (reports, performance, observability), done 2026-12-21. Weeks 1–6 ✅. Branches (stacked, none merged to `main` yet): `week-4-pos` → `week-5-purchasing` → `week-6-events` → `week-7-reports` (Week 7 not committed yet).
+- **Next step:** Week 8, testing, deploy, docs (PLAN.md §11). Also: protect `/actuator/prometheus` at deploy (it's public like health now), put the main JS chunk back under ~200 kB gzip (now 254 kB: Base UI menu + next-themes; Recharts is a separate lazy chunk).
+- **Tests:** 101 backend (~2 min with the seeder test; needs Docker: Postgres, Redis, Kafka containers) (JUnit + Testcontainers), frontend typecheck/lint/build. Opt-in benchmark: `./mvnw test -Dtest=ReservationBenchmark -Dsurefire.excludedGroups= -Dgroups=benchmark`. Load test: `docs/perf/load-test.sh <label>` (k6 in Docker; needs the `stockpilot_base` snapshot, see the script). Browser checks: Weeks 2–6 as before; Week 7 dashboard (KPIs, trend chart, best sellers), reports tabs (trend, best sellers, slow movers, stock value, stores), dark mode, More menu.
 - **CI:** Week 1's frontend job failed (pnpm version not found); fixed in `6529c9b`, so check the next push's run.
 
 ## How to run
@@ -18,13 +18,14 @@ export DOCKER_HOST=unix://$HOME/.orbstack/run/docker.sock      # for Testcontain
 export TESTCONTAINERS_DOCKER_SOCKET_OVERRIDE=/var/run/docker.sock
 
 docker compose up -d --wait                 # postgres :5432, redis :6379, kafka :9092, mailpit http://localhost:8025
+docker compose --profile observability up -d   # + Prometheus :9090, Grafana http://localhost:3001 (dashboard "StockPilot")
 cd backend && ./mvnw spring-boot:run        # API :8080  (docs http://localhost:8080/api/docs)
 cd backend && ./mvnw verify                 # tests (needs Docker for Testcontainers)
 cd frontend && pnpm install && pnpm dev     # web :5173 (proxies /api and /actuator to :8080)
 cd frontend && pnpm lint && pnpm typecheck && pnpm build
 cd frontend && pnpm gen:api                 # regenerate src/lib/api-types.ts (API must be running)
 
-# Demo data (about 20 s): 3 stores, staff, 900 products / ~2k variants, batches, ledger
+# Demo data (about 45 s): 3 stores, staff, 900 products / ~2k variants, batches, ledger, 60 days of sales (--app.seed.sales-days)
 cd backend && ./mvnw -q package -DskipTests && java -jar target/backend-0.0.1-SNAPSHOT.jar --spring.profiles.active=seed [--app.seed.reset=true]
 ```
 
@@ -122,3 +123,14 @@ cd backend && ./mvnw -q package -DskipTests && java -jar target/backend-0.0.1-SN
 - Testcontainers: `KafkaContainer("apache/kafka:4.4.0")` with `@ServiceConnection`; one shared context for all integration tests. Async assertions use Awaitility.
 - Local data: the reorder job created 24 draft POs (427 lines) for the demo org, since the seed leaves ~7% of items low.
 
+
+### Week 7: reports, performance, observability
+- **Reports** (`reports/`): native SQL via `NamedParameterJdbcTemplate` (org_id in every query), rows straight into records. Revenue = PAID/PARTIALLY_RETURNED/RETURNED orders, `grand_total − refunded_total`, on the **payment day** (org timezone); a refund lowers the sale's day. Gross profit = taxable value of kept units − FEFO allocation batch cost. Trend uses `generate_series` (empty days included) and starts 6 days early so the 7-day average is right on day one. ABC: an item is A if it *starts* inside the first 80% of revenue. Slow movers' "last sold" looks back 365 days (all-time scanned every line ever sold).
+- The `SOLD` status list in `ReportService` must match the partial index `ix_sales_orders_store_paid` (V7), or Postgres won't use it.
+- **Report cache** (`ReportCache`): JSON in Redis, entry stores the generation it was computed at. `stock.changed` → `ReportCacheInvalidator` → `SADD rpt:dirty`; `flush()` every `app.reports.evict-interval` (2 s; 200 ms in tests) bumps generations. Stale entry → one request recomputes (lock `SET NX`), others get `X-Cache: STALE`. Bulkhead `app.reports.max-concurrent` (3) → `503 REPORTS_BUSY`. The store access check runs **before** the cache lookup. The k6 story (thrash + stampede, 14% hits, pool exhausted) is in PERFORMANCE.md.
+- **Pool stays 10:** 20 was worse at 300 checkouts/s (one store's payments serialize on its invoice counter row).
+- **Metrics:** `stockpilot.sales.paid` / `.sales.value` counted after commit (not inside retried transactions), `stockpilot.api.errors{code}` from `GlobalExceptionHandler` (registry is optional there: MVC slices have none), `stockpilot.outbox.pending|lag` sampled every 5 s by `OutboxMetrics`, `stockpilot.reports.cache{result}`, `stockpilot.reports.compute`. `http.server.requests` has histogram buckets for p95/p99. Grafana is anonymous viewer, local only, on **3001** (3000 is taken on this machine).
+- **Seeder sales:** real `SalesService.checkout` per sale, then orders/payments/returns backdated with SQL. Ledger movements and timeline entries are append-only, so they keep the seeding date. Fast movers get a "Restock of fast movers" opening batch first. Seeding the demo now takes ~45 s (longer when the old org is big: cascade deletes).
+- **Perf tooling:** `docs/perf/scale-sales.sql` (copies the demo's sales ×120 into the past, ids offset by 10M), `explain-reports.sql`, `k6-load.js` (adds 3000 units to 200 items in setup), `load-test.sh` (restores `stockpilot` from `stockpilot_base` before each run), k6 summaries in `docs/perf/results/`.
+- ⚠️ **Local DB right now** is the scaled perf copy plus k6 runs (~370k orders, ~10k "today" at MG Road). For a normal demo: `java -jar … --spring.profiles.active=seed --app.seed.reset=true`. The `stockpilot_base` database is the load-test snapshot; drop it if not needed.
+- **Frontend:** Recharts only in `features/reports/charts.tsx`, lazy-loaded on the dashboard. Chart colours are CSS variables `--series-1/2`, `--chart-grid` in `index.css` (dataviz reference slots, checked with its validator on #fff and the dark card #171717; slot 2 is under 3:1 on white, so charts have a table view). Dark mode = `next-themes` (class strategy); hard-coded tints got `dark:` variants. `next-themes` logs a harmless "script tag" warning in React 19 dev. CSV export is client-side (`lib/csv.ts`: BOM for Excel, formula-injection guard). Less-used pages moved under the "More" menu.

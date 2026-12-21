@@ -19,23 +19,26 @@ public class SeedRunner implements ApplicationRunner {
     private final DemoSeeder seeder;
     private final ConfigurableApplicationContext context;
     private final int products;
+    private final int salesDays;
     private final boolean reset;
     private final String password;
 
     public SeedRunner(DemoSeeder seeder, ConfigurableApplicationContext context,
             @Value("${app.seed.products:900}") int products,
+            @Value("${app.seed.sales-days:60}") int salesDays,
             @Value("${app.seed.reset:false}") boolean reset,
             @Value("${app.seed.password}") String password) {
         this.seeder = seeder;
         this.context = context;
         this.products = products;
+        this.salesDays = salesDays;
         this.reset = reset;
         this.password = password;
     }
 
     @Override
     public void run(ApplicationArguments args) {
-        seeder.seed(products, reset, password);
+        seeder.seed(products, salesDays, reset, password);
         System.exit(SpringApplication.exit(context, () -> 0));
     }
 }

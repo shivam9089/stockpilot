@@ -157,7 +157,7 @@ function QtyDialog({ transfer, kind, onClose }: { transfer: TransferDetail; kind
           <Label htmlFor="tq-note">Note (optional)</Label>
           <Input id="tq-note" maxLength={200} placeholder={kind === 'dispatch' ? 'Vehicle, packer…' : 'Damage, missing cartons…'} value={note} onChange={(e) => setNote(e.target.value)} />
         </div>
-        {missing > 0 && <p className="text-sm text-amber-700">{missing} unit{missing === 1 ? '' : 's'} {kind === 'dispatch' ? 'fewer than requested' : 'short'}.</p>}
+        {missing > 0 && <p className="text-sm text-amber-700 dark:text-amber-400">{missing} unit{missing === 1 ? '' : 's'} {kind === 'dispatch' ? 'fewer than requested' : 'short'}.</p>}
         <DialogFooter>
           <Button variant="outline" onClick={onClose}>Back</Button>
           <Button disabled={action.isPending} onClick={submit}>{kind === 'dispatch' ? 'Dispatch' : 'Receive'}</Button>

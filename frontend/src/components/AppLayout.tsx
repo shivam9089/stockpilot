@@ -1,8 +1,10 @@
 import { useQueryClient } from '@tanstack/react-query'
-import { LogOut, Store as StoreIcon } from 'lucide-react'
-import { NavLink, Outlet, useNavigate } from 'react-router'
+import { ChevronDown, LogOut, Monitor, Moon, Store as StoreIcon, Sun } from 'lucide-react'
+import { useTheme } from 'next-themes'
+import { NavLink, Outlet, useLocation, useNavigate } from 'react-router'
 import { NativeSelect } from '@/components/forms'
 import { Button } from '@/components/ui/button'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { authApi } from '@/features/auth/api'
 import { useAlertSummary } from '@/features/alerts/api'
 import { useSession } from '@/features/auth/session'
@@ -11,6 +13,57 @@ import { cn } from '@/lib/utils'
 
 const navClass = ({ isActive }: { isActive: boolean }) =>
   cn('rounded-md px-3 py-1.5 text-sm', isActive ? 'bg-muted font-medium text-foreground' : 'text-muted-foreground hover:text-foreground')
+
+// Less frequent pages live under "More", so the header fits on one row.
+const MORE = [
+  { to: '/purchase-orders', label: 'Purchasing' },
+  { to: '/transfers', label: 'Transfers' },
+  { to: '/catalog/setup', label: 'Suppliers & categories' },
+  { to: '/catalog/import', label: 'Import products' },
+  { to: '/settings', label: 'Settings', ownerOnly: true },
+]
+
+function MoreMenu({ owner }: { owner: boolean }) {
+  const navigate = useNavigate()
+  const { pathname } = useLocation()
+  const items = MORE.filter((m) => !m.ownerOnly || owner)
+  const active = items.find((m) => pathname.startsWith(m.to))
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger className={cn(navClass({ isActive: !!active }), 'flex items-center gap-1')}>
+        {active?.label ?? 'More'} <ChevronDown className="size-3.5" aria-hidden />
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="start">
+        {items.map((m) => <DropdownMenuItem key={m.to} onClick={() => navigate(m.to)}>{m.label}</DropdownMenuItem>)}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  )
+}
+
+const THEMES = [
+  { id: 'light', label: 'Light', Icon: Sun },
+  { id: 'dark', label: 'Dark', Icon: Moon },
+  { id: 'system', label: 'System', Icon: Monitor },
+] as const
+
+function ThemeToggle() {
+  const { theme = 'system', setTheme } = useTheme()
+  const current = THEMES.find((t) => t.id === theme) ?? THEMES[2]
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger render={<Button variant="ghost" size="sm" aria-label={`Theme: ${current.label}`} />}>
+        <current.Icon className="size-4" aria-hidden />
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end">
+        {THEMES.map(({ id, label, Icon }) => (
+          <DropdownMenuItem key={id} onClick={() => setTheme(id)}>
+            <Icon className="size-4" aria-hidden /> {label}{id === theme ? ' ✓' : ''}
+          </DropdownMenuItem>
+        ))}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  )
+}
 
 export function AppLayout() {
   const user = useSession((s) => s.user)!
@@ -34,8 +87,7 @@ export function AppLayout() {
       </a>
       <header className="border-b bg-background">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-4 gap-y-2 px-4 py-2.5">
-          <span className="font-semibold tracking-tight">StockPilot</span>
-          <span className="hidden text-sm text-muted-foreground sm:inline">{user.organization.name}</span>
+          <span className="font-semibold tracking-tight" title={user.organization.name}>StockPilot</span>
 
           {stores.length > 0 && (
             <label className="flex items-center gap-2 text-sm">
@@ -55,23 +107,19 @@ export function AppLayout() {
             <NavLink to="/orders" className={navClass}>Orders</NavLink>
             <NavLink to="/inventory" className={navClass}>Inventory</NavLink>
             <NavLink to="/products" className={navClass}>Products</NavLink>
-            {user.role !== 'CASHIER' && <NavLink to="/purchase-orders" className={navClass}>Purchasing</NavLink>}
-            {user.role !== 'CASHIER' && <NavLink to="/transfers" className={navClass}>Transfers</NavLink>}
-            {user.role !== 'CASHIER' && <NavLink to="/catalog/setup" className={navClass}>Suppliers</NavLink>}
+            {user.role !== 'CASHIER' && <NavLink to="/reports" className={navClass}>Reports</NavLink>}
             {user.role !== 'CASHIER' && (
               <NavLink to="/alerts" className={navClass}>
                 Alerts{openAlerts ? <span className="ml-1.5 rounded-full bg-destructive px-1.5 py-0.5 text-xs font-medium text-white tabular-nums"
                   aria-label={`${openAlerts} open`}>{openAlerts > 99 ? '99+' : openAlerts}</span> : null}
               </NavLink>
             )}
-            {user.role === 'OWNER' && <NavLink to="/settings" className={navClass}>Settings</NavLink>}
+            {user.role !== 'CASHIER' && <MoreMenu owner={user.role === 'OWNER'} />}
           </nav>
 
-          <div className="ml-auto flex items-center gap-3 text-sm">
-            <span className="hidden text-muted-foreground md:inline">
-              {user.name} · {user.role.toLowerCase()}
-            </span>
-            <Button variant="ghost" size="sm" onClick={logout}>
+          <div className="ml-auto flex items-center gap-1 text-sm">
+            <ThemeToggle />
+            <Button variant="ghost" size="sm" onClick={logout} title={`${user.name} · ${user.role.toLowerCase()}`}>
               <LogOut className="size-4" aria-hidden /> Sign out
             </Button>
           </div>

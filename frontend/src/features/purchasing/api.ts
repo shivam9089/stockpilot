@@ -55,6 +55,6 @@ export const PO_STATUS_LABEL: Record<PoStatus, string> = {
 }
 
 export const PO_TONE: Record<PoStatus, string> = {
-  DRAFT: 'bg-muted text-muted-foreground', SENT: 'bg-sky-100 text-sky-900', PARTIALLY_RECEIVED: 'bg-amber-100 text-amber-900',
-  RECEIVED: 'bg-emerald-100 text-emerald-900', CLOSED: 'bg-slate-200 text-slate-800', CANCELLED: 'bg-red-100 text-red-900',
+  DRAFT: 'bg-muted text-muted-foreground', SENT: 'bg-sky-100 dark:bg-sky-950/60 text-sky-900 dark:text-sky-200', PARTIALLY_RECEIVED: 'bg-amber-100 dark:bg-amber-950/60 text-amber-900 dark:text-amber-200',
+  RECEIVED: 'bg-emerald-100 dark:bg-emerald-950/60 text-emerald-900 dark:text-emerald-200', CLOSED: 'bg-slate-200 dark:bg-slate-800 text-slate-800 dark:text-slate-300', CANCELLED: 'bg-red-100 dark:bg-red-950/60 text-red-900 dark:text-red-200',
 }

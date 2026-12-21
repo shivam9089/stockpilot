@@ -85,7 +85,19 @@
   --radius-4xl: calc(var(--radius) * 2.6);
 }
 
+/* Chart series: categorical slots 1-2 of the dataviz reference palette, light and dark steps,
+   validated against the card surface (light #ffffff, dark #171717). Slot 2 is under 3:1 on white,
+   so charts using it also offer a table view. */
+:root {
+  --series-1: #257de0;
+  --series-2: #f47230;
+  --chart-grid: oklch(0.922 0 0);
+}
+
 .dark {
+  --series-1: #338ced;
+  --series-2: #e76624;
+  --chart-grid: oklch(1 0 0 / 10%);
   --background: oklch(0.145 0 0);
   --foreground: oklch(0.985 0 0);
   --card: oklch(0.205 0 0);

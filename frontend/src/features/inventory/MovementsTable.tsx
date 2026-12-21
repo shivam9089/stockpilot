@@ -28,7 +28,7 @@ export function MovementsTable({ rows, showItem }: { rows: MovementRow[]; showIt
                 <TableCell className="text-sm">{m.productName}<div className="text-xs text-muted-foreground">{m.variantName} · {m.sku}</div></TableCell>
               )}
               <TableCell className="font-mono text-xs">{m.batchNo}{m.expiryDate && <div className="text-muted-foreground">exp {day(m.expiryDate)}</div>}</TableCell>
-              <TableCell className={`text-right font-medium tabular-nums ${m.qtyDelta < 0 ? 'text-destructive' : 'text-emerald-700'}`}>
+              <TableCell className={`text-right font-medium tabular-nums ${m.qtyDelta < 0 ? 'text-destructive' : 'text-emerald-700 dark:text-emerald-400'}`}>
                 {m.qtyDelta > 0 ? `+${m.qtyDelta}` : m.qtyDelta}
               </TableCell>
               <TableCell className="text-right tabular-nums">{m.balanceAfter}</TableCell>
