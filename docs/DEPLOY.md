@@ -3,7 +3,7 @@
 | Piece | Service | Config in the repo |
 |---|---|---|
 | PostgreSQL | Neon (free) | — |
-| Redis | Redis Cloud (free 30 MB) | — |
+| Redis | Render Key Value (free 25 MB) | `render.yaml` |
 | API | Render web service, Docker, free plan | `render.yaml`, `backend/Dockerfile` |
 | Web | Vercel, Vite preset | `frontend/vercel.json` |
 | Events | no broker: `EVENTS_MODE=inline` | `InlineTransport` |
@@ -21,15 +21,15 @@ one origin: no CORS, and the refresh cookie (`HttpOnly`, `SameSite=Lax`, `Secure
 
 Flyway creates the schema on the API's first start.
 
-## 2. Redis: Redis Cloud
+## 2. Redis: Render Key Value
 
-Create a free database and copy its public endpoint and default user password:
-`rediss://default:<password>@<host>:<port>` (use `redis://` if TLS is off on the free plan).
+Nothing to do: `render.yaml` creates `stockpilot-cache` and wires its internal URL into `REDIS_URL`.
+It's only reachable inside Render, so the seeder (step 5) runs without the cache (`REPORT_CACHE_ENABLED=false`).
 
 ## 3. API: Render
 
 1. Dashboard → **New → Blueprint** → pick this repository. Render reads `render.yaml`.
-2. Fill in the variables marked `sync: false`: `DB_URL`, `DB_USER`, `DB_PASSWORD`, `REDIS_URL`, `APP_WEB_URL`
+2. Fill in the variables marked `sync: false`: `DB_URL`, `DB_USER`, `DB_PASSWORD`, `APP_WEB_URL`
    (the Vercel URL from step 4; set it afterwards if you don't know it yet), and SMTP if you want real emails.
    `JWT_SECRET` is generated.
 3. Deploy. The first build takes a few minutes. Check `https://<service>.onrender.com/actuator/health`.
@@ -48,8 +48,8 @@ over the internet. Fewer products and days keep it short:
 
 ```bash
 cd backend && ./mvnw -q package -DskipTests
-EVENTS_MODE=inline DB_URL='jdbc:postgresql://…neon.tech/stockpilot?sslmode=require' DB_USER=… DB_PASSWORD=… \
-  REDIS_URL='rediss://…' \
+EVENTS_MODE=inline REPORT_CACHE_ENABLED=false \
+  DB_URL='jdbc:postgresql://…neon.tech/stockpilot?sslmode=require' DB_USER=… DB_PASSWORD=… \
   java -jar target/backend-*.jar --spring.profiles.active=seed --app.seed.reset=true \
   --app.seed.products=300 --app.seed.sales-days=30
 ```

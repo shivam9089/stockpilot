@@ -20,9 +20,12 @@ services:
         sync: false
       - key: DB_POOL_SIZE
         value: "5"
-      # Redis Cloud: rediss://default:<password>@<host>:<port>
+      # Render Key Value (Redis-compatible), defined below
       - key: REDIS_URL
-        sync: false
+        fromService:
+          type: keyvalue
+          name: stockpilot-cache
+          property: connectionString
       - key: JWT_SECRET
         generateValue: true
       # No broker on the free tier: outbox rows go straight to the handlers (InlineTransport)
@@ -55,3 +58,11 @@ services:
         sync: false
       - key: MAIL_FROM
         sync: false
+
+  # Report cache. Free plan: 25 MB, no persistence (fine: it's a cache).
+  - type: keyvalue
+    name: stockpilot-cache
+    plan: free
+    region: singapore
+    maxmemoryPolicy: allkeys-lru
+    ipAllowList: []   # internal network only
