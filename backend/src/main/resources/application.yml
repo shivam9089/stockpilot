@@ -1,6 +1,9 @@
 spring:
   application:
     name: stockpilot
+  threads:
+    virtual:
+      enabled: true              # requests, @Async and @Scheduled run on virtual threads (JDK 25: no pinning on synchronized)
   datasource:
     url: ${DB_URL:jdbc:postgresql://localhost:5432/stockpilot}
     username: ${DB_USER:stockpilot}
