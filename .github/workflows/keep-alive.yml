@@ -1,6 +1,8 @@
 name: Keep demo awake
 
-# Render's free plan sleeps after 15 idle minutes; a cold start takes about a minute.
+# Render's free plan sleeps after 15 idle minutes; a cold start takes about 4 minutes,
+# during which Render answers 502/503 or hangs. So keep trying for 10 minutes before calling it down.
+# GitHub often delays or drops scheduled runs (gaps of hours), so this alone can't keep the demo awake: see docs/DEPLOY.md.
 # Set the repository variable API_HEALTH_URL (e.g. https://stockpilot-api-unft.onrender.com/actuator/health) to enable.
 on:
   schedule:
@@ -11,5 +13,17 @@ jobs:
   ping:
     if: vars.API_HEALTH_URL != ''
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
-      - run: curl -fsS --retry 3 --retry-delay 20 --max-time 90 "${{ vars.API_HEALTH_URL }}"
+      - name: Wait until the API is healthy
+        env:
+          URL: ${{ vars.API_HEALTH_URL }}
+          WAIT_SECONDS: 600
+        run: |
+          until curl -fsS --max-time 30 "$URL"; do
+            if [ "$SECONDS" -ge "$WAIT_SECONDS" ]; then
+              echo "::error::API still not healthy after ${SECONDS}s"
+              exit 1
+            fi
+            sleep 10
+          done
