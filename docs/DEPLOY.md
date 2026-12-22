@@ -58,9 +58,14 @@ The seeder leaves its events in the outbox. The running API picks them up and ra
 
 ## 6. Keep-alive
 
-Render's free plan sleeps after 15 idle minutes, and a cold start takes about a minute. In GitHub → Settings →
+Render's free plan sleeps after 15 idle minutes, and a cold start takes about 4 minutes. In GitHub → Settings →
 Variables → Actions, add `API_HEALTH_URL` = `https://<service>.onrender.com/actuator/health`. The workflow
-pings it every 10 minutes. 750 free instance hours a month cover one service running all month.
+is scheduled every 10 minutes and waits up to 10 minutes for a healthy answer, so a failed run means the API
+really is down. 750 free instance hours a month cover one service running all month.
+
+GitHub often delays or drops scheduled runs (we've seen gaps of 5 to 8 hours), so the workflow alone doesn't keep
+the demo awake. For that, point an external uptime monitor (e.g. UptimeRobot or cron-job.org) at the same URL,
+every 5 to 10 minutes.
 
 ## Notes and limits
 
